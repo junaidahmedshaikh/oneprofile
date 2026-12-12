@@ -244,6 +244,18 @@ export async function uploadProfileCover(userId, dataUri) {
   return populateShareAssets(profile);
 }
 
+// QR images depend only on the URL; cache them instead of re-rendering on every page view.
+const qrCache = new Map();
+const QR_CACHE_MAX = 1000;
+async function qrFor(publicUrl) {
+  if (qrCache.has(publicUrl)) return qrCache.get(publicUrl);
+  // ?src=qr lets the public page count scans of this code.
+  const png = await QRCode.toDataURL(`${publicUrl}?src=qr`, { margin: 1, width: 400, color: { dark: '#000000', light: '#ffffff' } });
+  if (qrCache.size >= QR_CACHE_MAX) qrCache.delete(qrCache.keys().next().value); // drop the oldest
+  qrCache.set(publicUrl, png);
+  return png;
+}
+
 export async function populateShareAssets(profile) {
   if (!profile) return profile;
 
@@ -251,16 +263,7 @@ export async function populateShareAssets(profile) {
   profile.publicProfileUrl = publicUrl;
 
   try {
-    // ?src=qr lets the public page count scans of this code.
-    const qrCode = await QRCode.toDataURL(`${publicUrl}?src=qr`, {
-      margin: 1,
-      width: 400,
-      color: {
-        dark: '#000000',
-        light: '#ffffff'
-      }
-    });
-    profile.qrCodeUrl = qrCode;
+    profile.qrCodeUrl = await qrFor(publicUrl);
   } catch (err) {
     // Fail silently
   }

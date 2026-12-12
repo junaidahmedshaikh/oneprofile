@@ -1,26 +1,37 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { Spinner } from "../components/ui/Spinner";
 import { AuthShell } from "../components/layout/AuthShell";
 import { AppShell } from "../components/layout/AppShell";
 import { ProtectedRoute } from "../routes/ProtectedRoute";
 import { PublicOnlyRoute } from "../routes/PublicOnlyRoute";
-import { LoginPage } from "../pages/LoginPage";
-import { SignupPage } from "../pages/SignupPage";
-import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
-import { ResetPasswordPage } from "../pages/ResetPasswordPage";
-import { OtpPage } from "../pages/OtpPage";
-import { VerificationPage } from "../pages/VerificationPage";
-import { DashboardPage } from "../pages/DashboardPage";
 import { OnboardingShell } from "../components/onboarding/OnboardingShell";
-import { OnboardingPage } from "../pages/OnboardingPage";
-import { IdentityPage } from "../pages/IdentityPage";
-import { PublicProfilePage } from "../pages/PublicProfilePage";
-import { DigitalCardPage } from "../pages/DigitalCardPage";
-import { LandingPage } from "../pages/LandingPage";
-import { PricingPage } from "../pages/PricingPage";
-import { LeadsPage } from "../pages/LeadsPage";
+
+// Pages load on demand so visitors to a public profile don't download the whole app.
+const LoginPage = lazy(() => import("../pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const SignupPage = lazy(() => import("../pages/SignupPage").then((m) => ({ default: m.SignupPage })));
+const ForgotPasswordPage = lazy(() => import("../pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import("../pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+const OtpPage = lazy(() => import("../pages/OtpPage").then((m) => ({ default: m.OtpPage })));
+const VerificationPage = lazy(() => import("../pages/VerificationPage").then((m) => ({ default: m.VerificationPage })));
+const DashboardPage = lazy(() => import("../pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const OnboardingPage = lazy(() => import("../pages/OnboardingPage").then((m) => ({ default: m.OnboardingPage })));
+const IdentityPage = lazy(() => import("../pages/IdentityPage").then((m) => ({ default: m.IdentityPage })));
+const PublicProfilePage = lazy(() => import("../pages/PublicProfilePage").then((m) => ({ default: m.PublicProfilePage })));
+const DigitalCardPage = lazy(() => import("../pages/DigitalCardPage").then((m) => ({ default: m.DigitalCardPage })));
+const LandingPage = lazy(() => import("../pages/LandingPage").then((m) => ({ default: m.LandingPage })));
+const PricingPage = lazy(() => import("../pages/PricingPage").then((m) => ({ default: m.PricingPage })));
+const LeadsPage = lazy(() => import("../pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
 
 export function App() {
   return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen grid place-items-center bg-[#FAFAF7]">
+          <Spinner />
+        </div>
+      }
+    >
     <Routes>
       <Route element={<PublicOnlyRoute />}>
         <Route
@@ -71,5 +82,6 @@ export function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }
