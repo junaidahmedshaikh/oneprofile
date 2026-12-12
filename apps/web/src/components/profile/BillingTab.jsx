@@ -1,14 +1,9 @@
 import { Button } from "../ui/Button";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableCell,
-  TableBody,
-} from "../ui/Table";
+import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
 
 export function BillingTab() {
+  const navigate = useNavigate();
   const plans = [
     {
       name: "Free Plan",
@@ -25,7 +20,7 @@ export function BillingTab() {
     },
     {
       name: "Pro Professional",
-      price: "₹749",
+      price: "₹199",
       period: "month",
       desc: "For freelancers, consultants, and practitioners.",
       features: [
@@ -39,8 +34,8 @@ export function BillingTab() {
     },
     {
       name: "Enterprise Brand",
-      price: "₹2,499",
-      period: "month",
+      price: "₹499",
+      period: "seat / month",
       desc: "For company directories, agencies, and teams.",
       features: [
         "Central team directory",
@@ -53,10 +48,6 @@ export function BillingTab() {
     },
   ];
 
-  const invoices = [
-    { id: "INV-8890", date: "2026-07-01", amount: "₹0", status: "Paid" },
-    { id: "INV-8742", date: "2026-06-01", amount: "₹0", status: "Paid" },
-  ];
 
   return (
     <div className="space-y-8 select-none">
@@ -119,6 +110,7 @@ export function BillingTab() {
               type="button"
               variant={p.active ? "outline" : "primary"}
               disabled={p.active}
+              onClick={() => navigate("/pricing")}
               className="mt-6 w-full text-xs font-bold"
             >
               {p.active ? "Current Active Plan" : `Upgrade to ${p.name.split(" ")[0]}`}
@@ -127,58 +119,9 @@ export function BillingTab() {
         ))}
       </div>
 
-      {/* Mock Billing Invoice history */}
-      <div className="space-y-4 pt-4 border-t border-slate-100">
-        <div>
-          <h4 className="font-parafina text-base font-bold text-slate-900 tracking-tight">
-            Invoice History
-          </h4>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Download previous transactional receipts and statements
-          </p>
-        </div>
-
-        <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-slate-50 border-b border-slate-200">
-                <TableCell header className="font-bold text-slate-700 text-xs py-3">Invoice ID</TableCell>
-                <TableCell header className="font-bold text-slate-700 text-xs py-3">Date</TableCell>
-                <TableCell header className="font-bold text-slate-700 text-xs py-3">Amount</TableCell>
-                <TableCell header className="font-bold text-slate-700 text-xs py-3">Status</TableCell>
-                <TableCell header className="font-bold text-slate-700 text-xs py-3 text-right">
-                  Action
-                </TableCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {invoices.map((inv) => (
-                <TableRow key={inv.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
-                  <TableCell className="text-xs font-semibold text-slate-800">{inv.id}</TableCell>
-                  <TableCell className="text-xs text-slate-500">{inv.date}</TableCell>
-                  <TableCell className="text-xs font-bold text-slate-900">{inv.amount}</TableCell>
-                  <TableCell>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      {inv.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <button
-                      type="button"
-                      className="text-xs font-bold text-[#163300] hover:underline"
-                      onClick={() =>
-                        alert(`Downloading invoice receipt ${inv.id}`)
-                      }
-                    >
-                      Download PDF
-                    </button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+      <div className="space-y-2 pt-4 border-t border-slate-100">
+        <h4 className="font-parafina text-base font-bold text-slate-900 tracking-tight">Invoice history</h4>
+        <p className="text-xs text-slate-500">No invoices yet. Receipts will appear here once paid plans are available.</p>
       </div>
     </div>
   );

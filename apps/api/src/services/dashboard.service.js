@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Activity } from '../models/Activity.js';
+import { Lead } from '../models/Lead.js';
 import { Notification } from '../models/Notification.js';
 import { Appointment } from '../models/Appointment.js';
 import { ProfileView } from '../models/ProfileView.js';
@@ -20,8 +21,17 @@ export async function getDashboardSummary(userIdParam) {
   // 1. Quick Statistics
   const totalViews = await ProfileView.countDocuments({ userId });
   
-  // Real Card Shares from Activity collection
-  const totalShares = await Activity.countDocuments({ userId, type: 'card_shared' });
+  // Visitor engagement recorded by the public page
+  const [totalShares, enquiries, newEnquiries, eventCounts] = await Promise.all([
+    Activity.countDocuments({ userId, type: 'card_shared' }),
+    Lead.countDocuments({ userId }),
+    Lead.countDocuments({ userId, status: 'new' }),
+    Activity.aggregate([
+      { $match: { userId, type: { $in: ['link_clicked', 'vcard_downloaded', 'qr_scanned', 'contact_clicked'] } } },
+      { $group: { _id: '$type', count: { $sum: 1 } } },
+    ]),
+  ]);
+  const events = Object.fromEntries(eventCounts.map((e) => [e._id, e.count]));
   
   // Daily views aggregation (last 7 days)
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -151,6 +161,12 @@ export async function getDashboardSummary(userIdParam) {
     statistics: {
       profileViews: totalViews,
       cardShares: totalShares,
+      enquiries,
+      newEnquiries,
+      linkClicks: events.link_clicked || 0,
+      contactSaves: events.vcard_downloaded || 0,
+      qrScans: events.qr_scanned || 0,
+      contactClicks: events.contact_clicked || 0,
       skillsCount: profile?.skills?.length || 0,
       experienceCount: profile?.experience?.length || 0,
       certificationsCount: profile?.certifications?.length || 0,

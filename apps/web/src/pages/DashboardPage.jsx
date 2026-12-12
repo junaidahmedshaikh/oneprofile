@@ -13,12 +13,11 @@ import { ShareModal } from "../components/dashboard/ShareModal";
 import {
   Eye,
   Share2,
-  Award,
-  Briefcase,
-  Tag,
-  Box,
   Lightbulb,
   Zap,
+  Inbox,
+  MousePointerClick,
+  Download,
 } from "lucide-react";
 
 export function DashboardPage() {
@@ -117,68 +116,36 @@ export function DashboardPage() {
     todayInsights = {},
   } = summary;
 
-  const statsList =
-    user.profileType === "professional"
-      ? [
-          {
-            label: "Profile Views",
-            value: statistics.profileViews || 0,
-            trend: "Total profile impressions",
-            icon: <Eye className="w-5 h-5 text-blue-600" />,
-            badge: "Live",
-          },
-          {
-            label: "Card Shares",
-            value: statistics.cardShares || 0,
-            trend: "Total link & NFC shares",
-            icon: <Share2 className="w-5 h-5 text-emerald-600" />,
-            badge: "98% rate",
-          },
-          {
-            label: "Expertise Skills",
-            value: statistics.skillsCount || 0,
-            trend: "Active skill tags",
-            icon: <Award className="w-5 h-5 text-[#163300]" />,
-            badge: "Public",
-          },
-          {
-            label: "Experience Nodes",
-            value: statistics.experienceCount || 0,
-            trend: "Career milestones",
-            icon: <Briefcase className="w-5 h-5 text-indigo-600" />,
-            badge: "Verified",
-          },
-        ]
-      : [
-          {
-            label: "Profile Views",
-            value: statistics.profileViews || 0,
-            trend: "Total business traffic",
-            icon: <Eye className="w-5 h-5 text-blue-600" />,
-            badge: "Live",
-          },
-          {
-            label: "Card Shares",
-            value: statistics.cardShares || 0,
-            trend: "NFC taps & shares",
-            icon: <Share2 className="w-5 h-5 text-emerald-600" />,
-            badge: "98% rate",
-          },
-          {
-            label: "Services",
-            value: statistics.servicesCount || 0,
-            trend: "Active offerings",
-            icon: <Tag className="w-5 h-5 text-amber-600" />,
-            badge: "Booking",
-          },
-          {
-            label: "Products",
-            value: statistics.productsCount || 0,
-            trend: "Catalog items",
-            icon: <Box className="w-5 h-5 text-cyan-600" />,
-            badge: "Active",
-          },
-        ];
+  const statsList = [
+    {
+      label: "Profile Views",
+      value: statistics.profileViews || 0,
+      trend: "Visitors to your public page",
+      icon: <Eye className="w-5 h-5 text-blue-600" />,
+      badge: "Total",
+    },
+    {
+      label: "Enquiries",
+      value: statistics.enquiries || 0,
+      trend: "Messages sent from your page",
+      icon: <Inbox className="w-5 h-5 text-emerald-600" />,
+      badge: statistics.newEnquiries ? `${statistics.newEnquiries} new` : "Total",
+    },
+    {
+      label: "Link Clicks",
+      value: statistics.linkClicks || 0,
+      trend: "Social and website links opened",
+      icon: <MousePointerClick className="w-5 h-5 text-[#163300]" />,
+      badge: "Total",
+    },
+    {
+      label: "Contacts Saved",
+      value: statistics.contactSaves || 0,
+      trend: `vCard downloads · ${statistics.qrScans || 0} QR scans`,
+      icon: <Download className="w-5 h-5 text-indigo-600" />,
+      badge: "Total",
+    },
+  ];
 
   return (
     <motion.div

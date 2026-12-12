@@ -73,6 +73,7 @@ test('link clicks show up as popular links on the dashboard', async () => {
 
   const dash = await api().get('/api/v1/dashboard/summary').set('Authorization', bearer(owner));
   assert.deepEqual(dash.body.data.popularLinks[0], { title: 'Instagram', clicks: 2, url: '#' });
+  assert.equal(dash.body.data.statistics.linkClicks, 2);
 });
 
 test('views: crawlers are not counted and repeat visits within 30 minutes count once', async () => {
