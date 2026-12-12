@@ -11,7 +11,8 @@ import {
   getPublic,
   uploadAvatar,
   uploadCover,
-  downloadVCard
+  downloadVCard,
+  uploadImage
 } from '../controllers/profile.controller.js';
 
 const router = Router();
@@ -33,6 +34,7 @@ router.get('/me', authenticate, getMe);
 router.put('/me', authenticate, requireVerified, validate(profileUpdateSchema), updateMe);
 router.post('/me/upload-avatar', authenticate, requireVerified, validate(imageUploadSchema), uploadAvatar);
 router.post('/me/upload-cover', authenticate, requireVerified, validate(imageUploadSchema), uploadCover);
+router.post('/me/upload-image', authenticate, requireVerified, validate(imageUploadSchema), uploadImage);
 
 // Public profile viewer routes
 router.get('/public/:slug', getPublic);

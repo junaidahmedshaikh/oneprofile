@@ -4,6 +4,7 @@ import { Textarea } from "../ui/Textarea";
 import { Button } from "../ui/Button";
 import { CoverImageUpload } from "./CoverImageUpload";
 import { LogoImageUpload } from "./LogoImageUpload";
+import { ProductImageField } from "./ProductImageField";
 
 export function BusinessProfileForm({ form, activeTab }) {
   const { register, watch, setValue, formState } = form;
@@ -301,13 +302,9 @@ export function BusinessProfileForm({ form, activeTab }) {
                   placeholder="e.g. ₹1,999"
                 />
                 <div className="sm:col-span-2">
-                  <Input
-                    label="Product Image URL (optional)"
+                  <ProductImageField
                     value={newProduct.imageUrl}
-                    onChange={(e) =>
-                      setNewProduct({ ...newProduct, imageUrl: e.target.value })
-                    }
-                    placeholder="https://images.example.com/product.jpg"
+                    onChange={(imageUrl) => setNewProduct({ ...newProduct, imageUrl })}
                   />
                 </div>
               </div>

@@ -1,5 +1,7 @@
 import * as profileService from '../services/profile.service.js';
 import { ApiError } from '../utils/apiError.js';
+import { uploadLogoDataUri } from '../services/storage/cloudinary.service.js';
+import { env } from '../config/env.js';
 
 export async function getMe(req, res, next) {
   try {
@@ -100,3 +102,13 @@ export async function downloadVCard(req, res, next) {
 }
 
 
+
+// Product (and other offering) images: upload and hand back the URL; the form saves it with the product.
+export async function uploadImage(req, res, next) {
+  try {
+    const result = await uploadLogoDataUri(req.body.dataUri, `${env.CLOUDINARY_UPLOAD_FOLDER || 'oneprofile'}/products`);
+    res.json({ success: true, message: 'Image uploaded', data: { url: result.secure_url } });
+  } catch (error) {
+    next(error);
+  }
+}

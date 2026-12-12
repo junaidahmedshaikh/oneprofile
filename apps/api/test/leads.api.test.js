@@ -87,3 +87,13 @@ test('views: crawlers are not counted and repeat visits within 30 minutes count 
   assert.equal(views.length, 1);
   assert.match(views[0].visitorIp, /^[0-9a-f]{64}$/); // hashed, not a raw IP
 });
+
+test('product image upload returns a URL (inline when Cloudinary is not configured)', async () => {
+  const owner = await makeOwner('img-shop');
+  const dataUri = 'data:image/png;base64,iVBORw0KGgo=';
+  const res = await api().post('/api/v1/profiles/me/upload-image').set('Authorization', bearer(owner)).send({ dataUri });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.url, dataUri);
+  const bad = await api().post('/api/v1/profiles/me/upload-image').set('Authorization', bearer(owner)).send({ dataUri: 'javascript:1' });
+  assert.equal(bad.status, 400);
+});
