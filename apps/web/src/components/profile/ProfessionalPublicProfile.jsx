@@ -1,4 +1,5 @@
 import { safeHref } from "../../lib/safeHref";
+import { themeStyles } from "../../lib/theme";
 import { trackProfileEvent } from "../../lib/leadApi";
 import clsx from "clsx";
 import { motion } from "framer-motion";
@@ -136,7 +137,7 @@ Thank you.`;
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 flex flex-col items-center justify-center text-center p-6 relative overflow-hidden">
+            <div style={themeStyles(profile.theme).cover} className="w-full h-full flex flex-col items-center justify-center text-center p-6 relative overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-500/10 via-transparent to-transparent pointer-events-none" />
               <Sparkles className="w-10 h-10 text-blue-400/40 mb-2 animate-pulse" />
               <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">
@@ -158,7 +159,7 @@ Thank you.`;
                   className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl object-cover border-4 border-white bg-white shadow-xl shrink-0 -mt-10 sm:-mt-14"
                 />
               ) : (
-                <div className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl border-4 border-white bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-xl flex items-center justify-center text-4xl sm:text-5xl font-black text-white shrink-0 select-none -mt-10 sm:-mt-14">
+                <div style={themeStyles(profile.theme).avatar} className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl border-4 border-white shadow-xl flex items-center justify-center text-4xl sm:text-5xl font-black text-white shrink-0 select-none -mt-10 sm:-mt-14">
                   {(profile.title || "U").charAt(0).toUpperCase()}
                 </div>
               )}
