@@ -22,6 +22,7 @@ const DigitalCardPage = lazy(() => import("../pages/DigitalCardPage").then((m) =
 const LandingPage = lazy(() => import("../pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const PricingPage = lazy(() => import("../pages/PricingPage").then((m) => ({ default: m.PricingPage })));
 const LeadsPage = lazy(() => import("../pages/LeadsPage").then((m) => ({ default: m.LeadsPage })));
+const TemplatesPage = lazy(() => import("../pages/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
 
 export function App() {
   return (
@@ -75,6 +76,7 @@ export function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/identity" element={<IdentityPage />} />
           <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/templates" element={<TemplatesPage />} />
         </Route>
       </Route>
 

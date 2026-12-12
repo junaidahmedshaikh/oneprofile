@@ -4,8 +4,7 @@ import { motion } from "framer-motion";
 import { profileApi } from "../lib/profileApi";
 import { Spinner } from "../components/ui/Spinner";
 import { Alert } from "../components/ui/Alert";
-import { BusinessPublicProfile } from "../components/profile/BusinessPublicProfile";
-import { ProfessionalPublicProfile } from "../components/profile/ProfessionalPublicProfile";
+import { ProfileTemplateView } from "../components/profile/ProfileTemplateView";
 import { ShieldCheck, MessageSquare, Phone, Mail, Download, CheckCircle2 } from "lucide-react";
 import React from "react";
 import { downloadVCardFile } from "../lib/vcardHelper";
@@ -184,11 +183,7 @@ Thank you.`;
     <div className="min-h-screen bg-[#FAFAF7] text-[#121814] selection:bg-[#9FE870] selection:text-[#163300] relative pb-24 overflow-x-hidden font-sans">
       {/* Main Profile Page Content */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
-        {profile.profileType === "professional" ? (
-          <ProfessionalPublicProfile profile={profile} contactSection={contactSection} />
-        ) : (
-          <BusinessPublicProfile profile={profile} contactSection={contactSection} />
-        )}
+        <ProfileTemplateView profile={profile} contactSection={contactSection} />
       </main>
 
       {/* Mobile Sticky Bottom CTA */}

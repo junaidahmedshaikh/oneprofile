@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { dashboardApi } from "../lib/dashboardApi";
 import { profileApi } from "../lib/profileApi";
+import { PROFILE_TEMPLATES, templateOf } from "../lib/profileTemplates";
 import { Card } from "../components/ui/Card";
 import { Alert } from "../components/ui/Alert";
 import { Button } from "../components/ui/Button";
@@ -15,6 +16,7 @@ import {
   Share2,
   Lightbulb,
   Zap,
+  Palette,
   Inbox,
   MousePointerClick,
   Download,
@@ -315,6 +317,23 @@ export function DashboardPage() {
 
         {/* RIGHT COLUMN: Health Score, AI suggestions, Subscription */}
         <div className="space-y-8">
+          {/* Profile template */}
+          <Card className="p-6 bg-white border border-black/[0.08] rounded-2xl shadow-[0_4px_20px_rgba(18,24,20,0.02)] space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-3xs font-bold uppercase tracking-wider text-[#879289]">Profile template</p>
+                <p className="text-sm font-semibold text-[#121814] mt-1">
+                  {PROFILE_TEMPLATES.find((t) => t.id === templateOf(profile))?.name}
+                </p>
+              </div>
+              <Palette className="w-5 h-5 text-[#163300]" />
+            </div>
+            <p className="text-xs text-[#576159]">Switch designs any time. Your content and link stay the same.</p>
+            <Button variant="outline" size="sm" className="w-full" onClick={() => navigate("/templates")}>
+              Customize profile
+            </Button>
+          </Card>
+
           {/* Health Score */}
           <Card className="p-6 bg-white border border-black/[0.08] rounded-2xl shadow-[0_4px_20px_rgba(18,24,20,0.02)] space-y-4">
             <div className="flex items-center justify-between">

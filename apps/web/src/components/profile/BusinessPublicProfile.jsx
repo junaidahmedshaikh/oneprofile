@@ -1,4 +1,5 @@
 import { safeHref } from "../../lib/safeHref";
+import { ProfileHighlights } from "./ProfileHighlights";
 import { themeStyles } from "../../lib/theme";
 import { trackProfileEvent } from "../../lib/leadApi";
 import clsx from "clsx";
@@ -32,7 +33,7 @@ import { formatINR } from "../../lib/formatCurrency";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "../ui/Button";
 
-function getOperatingStatus(workingHours) {
+export function getOperatingStatus(workingHours) {
   if (!workingHours || Object.keys(workingHours).length === 0) return null;
   const now = new Date();
   const dayNames = [
@@ -536,6 +537,8 @@ Thank you.`;
               </div>
             </motion.section>
           ) : null}
+
+          <ProfileHighlights profile={profile} />
 
           {/* C. Social Links Section */}
           {profile.socialLinks &&

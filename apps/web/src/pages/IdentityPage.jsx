@@ -14,6 +14,7 @@ import { Spinner } from "../components/ui/Spinner";
 import clsx from "clsx";
 import { BusinessProfileForm } from "../components/profile/BusinessProfileForm";
 import { ProfessionalProfileForm } from "../components/profile/ProfessionalProfileForm";
+import { HighlightsTab } from "../components/profile/HighlightsTab";
 import { BusinessPreview } from "../components/profile/BusinessPreview";
 import { ProfessionalPreview } from "../components/profile/ProfessionalPreview";
 import { BillingTab } from "../components/profile/BillingTab";
@@ -35,6 +36,7 @@ import {
   ExternalLink,
   Check,
   Save,
+  Trophy,
 } from "lucide-react";
 
 const schema = z.object({
@@ -153,6 +155,11 @@ export function IdentityPage() {
             icon: <Briefcase className="w-4 h-4 text-purple-400" />,
           },
           {
+            id: "highlights",
+            label: "Projects & Education",
+            icon: <Trophy className="w-4 h-4 text-amber-500" />,
+          },
+          {
             id: "contact",
             label: "Hours & Links",
             icon: <Link2 className="w-4 h-4 text-[#2563EB]" />,
@@ -173,6 +180,11 @@ export function IdentityPage() {
             id: "offerings",
             label: "Offerings & Pricing",
             icon: <Tag className="w-4 h-4 text-amber-400" />,
+          },
+          {
+            id: "highlights",
+            label: "Projects & Education",
+            icon: <Trophy className="w-4 h-4 text-amber-500" />,
           },
           {
             id: "contact",
@@ -293,6 +305,9 @@ export function IdentityPage() {
         keywordsRaw: (profile.seo?.keywords || []).join(", "),
       },
       experience: profile.experience || [],
+      projects: profile.projects || [],
+      education: profile.education || [],
+      achievements: profile.achievements || [],
       services: profile.services || [],
       products: profile.products || [],
       workingHours: profile.workingHours || {},
@@ -304,6 +319,7 @@ export function IdentityPage() {
         "personal",
         "business",
         "experience",
+        "highlights",
         "offerings",
         "contact",
         "seo",
@@ -344,6 +360,9 @@ export function IdentityPage() {
             .filter(Boolean),
         },
         experience: form.getValues("experience") || [],
+        projects: form.getValues("projects") || [],
+        education: form.getValues("education") || [],
+        achievements: form.getValues("achievements") || [],
         services: form.getValues("services") || [],
         products: form.getValues("products") || [],
         workingHours: form.getValues("workingHours") || {},
@@ -415,6 +434,9 @@ export function IdentityPage() {
             .filter(Boolean),
         },
         experience: form.getValues("experience") || [],
+        projects: form.getValues("projects") || [],
+        education: form.getValues("education") || [],
+        achievements: form.getValues("achievements") || [],
         services: form.getValues("services") || [],
         products: form.getValues("products") || [],
         workingHours: form.getValues("workingHours") || {},
@@ -731,6 +753,8 @@ export function IdentityPage() {
                   <BillingTab />
                 ) : activeTab === "security" ? (
                   <SecurityTab />
+                ) : activeTab === "highlights" ? (
+                  <HighlightsTab form={form} />
                 ) : profile?.profileType === "professional" ? (
                   <ProfessionalProfileForm form={form} activeTab={activeTab} />
                 ) : (
