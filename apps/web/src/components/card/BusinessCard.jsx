@@ -1,3 +1,4 @@
+import { safeHref } from "../../lib/safeHref";
 import clsx from "clsx";
 import {
   ShieldCheck,
@@ -181,7 +182,7 @@ Thank you.`;
             {/* LinkedIn (Optional fallback for Professionals) */}
             {linkedin ? (
               <a
-                href={linkedin}
+                href={safeHref(linkedin)}
                 target="_blank"
                 rel="noreferrer"
                 className="h-11 w-11 rounded-full bg-[#FCFCFD] border border-[#E5E7EB] hover:bg-slate-50 flex items-center justify-center text-[#111827] transition-all hover:scale-105 active:scale-95 text-3xs font-extrabold uppercase tracking-wider text-[#2563EB]"

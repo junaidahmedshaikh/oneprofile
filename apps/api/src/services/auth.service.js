@@ -2,8 +2,8 @@ import mongoose from "mongoose";
 import { User } from "../models/User.js";
 import { OAuthAccount } from "../models/OAuthAccount.js";
 import { PasswordResetToken } from "../models/PasswordResetToken.js";
-import { Role } from "../models/Role.js";
 import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 import { comparePassword, hashPassword } from "../utils/password.js";
 import { ApiError } from "../utils/apiError.js";
 import { generateSecureToken, sha256 } from "../utils/crypto.js";
@@ -28,55 +28,6 @@ function sanitizeUser(user) {
   return user.toJSON ? user.toJSON() : user;
 }
 
-async function ensureDefaultRoles() {
-  if (mongoose.connection.readyState !== 1) {
-    if (mongoose.connection.readyState === 2) {
-      await new Promise((resolve) => {
-        mongoose.connection.once("connected", resolve);
-        setTimeout(resolve, 5000);
-      });
-    }
-  }
-
-  if (mongoose.connection.readyState !== 1) {
-    console.warn("Database connection is not ready. Skipping role verification.");
-    return;
-  }
-
-  const defaults = [
-    {
-      name: "user",
-      scope: "platform",
-      description: "Default authenticated user",
-      permissions: ["auth:read:self"],
-    },
-    {
-      name: "admin",
-      scope: "platform",
-      description: "Platform administrator",
-      permissions: [
-        "auth:read:self",
-        "auth:manage:sessions",
-        "auth:manage:roles",
-      ],
-    },
-    {
-      name: "moderator",
-      scope: "platform",
-      description: "Content moderator",
-      permissions: ["auth:read:self"],
-    },
-  ];
-
-  for (const role of defaults) {
-    await Role.updateOne(
-      { name: role.name },
-      { $setOnInsert: role },
-      { upsert: true },
-    );
-  }
-}
-
 export async function registerUser({
   name,
   email,
@@ -88,7 +39,6 @@ export async function registerUser({
   ipAddress = "",
   device = {},
 }) {
-  await ensureDefaultRoles();
 
   const cleanEmail = email?.trim().toLowerCase();
   const cleanPhone = phone?.trim();
@@ -121,7 +71,6 @@ export async function registerUser({
     email: email || undefined,
     phone: phone || undefined,
     passwordHash: password ? await hashPassword(password) : null,
-    roles: ["user"],
     status: "pending",
   });
 
@@ -595,7 +544,6 @@ export async function loginWithGoogleProfile(
       lastName: profile.family_name || "",
       email: profile.email.toLowerCase(),
       avatarUrl: profile.picture || "",
-      roles: ["user"],
       status: "active",
       emailVerified: true,
       emailVerifiedAt: new Date(),

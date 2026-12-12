@@ -91,6 +91,10 @@ export const resendRegistrationSchema = z.object({
   email: z.string().email(),
 });
 
+export const forgotPasswordRequestSchema = z.object({
+  email: z.string().email(),
+});
+
 export const forgotPasswordVerifySchema = z.object({
   email: z.string().email(),
   otp: z.string().length(6, "OTP must be exactly 6 digits"),

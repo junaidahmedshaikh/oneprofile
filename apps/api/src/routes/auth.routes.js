@@ -38,6 +38,7 @@ import {
   phoneVerifySchema,
   verifyRegistrationSchema,
   resendRegistrationSchema,
+  forgotPasswordRequestSchema,
   forgotPasswordVerifySchema,
   changeEmailRequestSchema,
   changeEmailConfirmSchema
@@ -66,7 +67,7 @@ router.get('/google/callback', googleCallback);
 // New Email OTP verification endpoints
 router.post('/verify-registration/confirm', validate(verifyRegistrationSchema), verifyRegistration);
 router.post('/verify-registration/resend', validate(resendRegistrationSchema), resendRegistration);
-router.post('/forgot-password/request', validate(forgotPasswordSchema), requestForgotPassword);
+router.post('/forgot-password/request', validate(forgotPasswordRequestSchema), requestForgotPassword);
 router.post('/forgot-password/verify', validate(forgotPasswordVerifySchema), verifyForgotPassword);
 router.post('/change-email/request', authenticate, validate(changeEmailRequestSchema), requestChangeEmail);
 router.post('/change-email/confirm', authenticate, validate(changeEmailConfirmSchema), confirmChangeEmailVerify);

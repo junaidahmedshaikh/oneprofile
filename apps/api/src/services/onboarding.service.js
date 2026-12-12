@@ -182,6 +182,8 @@ function normalizeCompanyDetails(input = {}) {
     country: input.country || "",
     tagline: input.tagline || "",
     description: input.description || "",
+    bio: input.bio || "",
+    whatsAppNumber: input.whatsAppNumber || "",
     gstNumber: input.gstNumber || "",
     registrationDetails: input.registrationDetails || "",
     serviceArea: input.serviceArea || "",
@@ -419,12 +421,13 @@ function slugify(value) {
     .replace(/-{2,}/g, "-");
 }
 
-async function uniqueTenantSlug(base) {
+// The slug becomes the public profile URL too, so it must be free in both collections.
+async function uniqueTenantSlug(base, userId) {
+  const taken = async (slug) =>
+    (await Tenant.exists({ slug })) || (await Profile.exists({ slug, userId: { $ne: userId } }));
   let slug = slugify(base) || `business-${nanoid(6)}`;
-  let exists = await Tenant.findOne({ slug });
-  while (exists) {
-    slug = `${slugify(base)}-${nanoid(4)}`;
-    exists = await Tenant.findOne({ slug });
+  while (await taken(slug)) {
+    slug = `${slugify(base) || "business"}-${nanoid(4).toLowerCase()}`;
   }
   return slug;
 }
@@ -503,13 +506,18 @@ export async function publishOnboarding(userId) {
           : user.name)
       : draft.companyDetails?.companyName || "My Business";
 
-  const tenantSlug = await uniqueTenantSlug(brandName);
-  const tenant = await Tenant.create({
-    name: brandName,
-    slug: tenantSlug,
-    ownerId: userId,
-    status: "active",
-  });
+  // Re-publishing keeps the existing tenant and public URL, so shared links and QR codes keep working.
+  const existingProfile = await Profile.findOne({ userId }).select("slug");
+  let tenant = draft.tenantId ? await Tenant.findById(draft.tenantId) : null;
+  if (!tenant) {
+    tenant = await Tenant.create({
+      name: brandName,
+      slug: await uniqueTenantSlug(brandName, userId),
+      ownerId: userId,
+      status: "active",
+    });
+  }
+  const tenantSlug = existingProfile?.slug || tenant.slug;
 
   await Membership.updateOne(
     { userId, tenantId: tenant._id },
@@ -517,7 +525,6 @@ export async function publishOnboarding(userId) {
       $setOnInsert: {
         userId,
         tenantId: tenant._id,
-        role: "owner",
         status: "active",
       },
     },
@@ -530,7 +537,7 @@ export async function publishOnboarding(userId) {
   draft.progress = 100;
   draft.publishedProfile = {
     slug: tenantSlug,
-    url: `/profile/${tenantSlug}`,
+    url: `/p/${tenantSlug}`,
     publishedAt,
   };
   draft.currentStep = "content";

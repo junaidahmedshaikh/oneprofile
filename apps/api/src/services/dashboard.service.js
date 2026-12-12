@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Activity } from '../models/Activity.js';
 import { Notification } from '../models/Notification.js';
 import { Appointment } from '../models/Appointment.js';
@@ -6,7 +7,9 @@ import { OnboardingDraft } from '../models/OnboardingDraft.js';
 import { Profile } from '../models/Profile.js';
 import { User } from '../models/User.js';
 
-export async function getDashboardSummary(userId) {
+export async function getDashboardSummary(userIdParam) {
+  // aggregate() does not cast like find(), so the JWT's string id must become an ObjectId
+  const userId = new mongoose.Types.ObjectId(String(userIdParam));
   const user = await User.findById(userId);
   const profile = await Profile.findOne({ userId });
 
@@ -60,8 +63,8 @@ export async function getDashboardSummary(userId) {
     (totalViews > 0 ? 50 : 0)    // max 50
   ));
 
-  // 4. Subscription Tier (Directly from User roles check, no mock data)
-  const isPremium = user?.roles?.includes('premium') || user?.roles?.includes('admin');
+  // 4. Subscription Tier
+  const isPremium = false;
   const subscription = {
     tier: isPremium ? 'premium' : 'free',
     features: isPremium 

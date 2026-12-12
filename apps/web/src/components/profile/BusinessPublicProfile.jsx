@@ -1,3 +1,4 @@
+import { safeHref } from "../../lib/safeHref";
 import clsx from "clsx";
 import {
   ShieldCheck,
@@ -60,7 +61,7 @@ function getOperatingStatus(workingHours) {
   return { isOpen: false, text: `Closed • Opens at ${todayHours.open}` };
 }
 
-export function BusinessPublicProfile({ profile, leadForm }) {
+export function BusinessPublicProfile({ profile, contactSection }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [selectedItemType, setSelectedItemType] = useState(null);
   const days = [
@@ -552,7 +553,7 @@ Thank you.`;
                     return (
                       <a
                         key={key}
-                        href={value}
+                        href={safeHref(value)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-[#E5E7EB] hover:bg-slate-100 hover:border-slate-300 text-xs font-bold text-[#111827] transition-all select-none shadow-2xs hover:-translate-y-0.5"
@@ -570,8 +571,8 @@ Thank you.`;
 
         {/* RIGHT COLUMN: Sticky Reach & Availability Sidebar (4 Cols) */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-6 lg:sticky lg:top-6">
-          {/* Get In Touch & Lead Form Card */}
-          {leadForm}
+          {/* Get In Touch & Contact Actions Card */}
+          {contactSection}
 
           {/* Address & Location Card (Clean Format - Map Removed) */}
           {(profile.location?.address ||
@@ -680,7 +681,7 @@ Thank you.`;
                   return (
                     <a
                       key={idx}
-                      href={link.url}
+                      href={safeHref(link.url)}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-[#E5E7EB] hover:bg-slate-100 hover:border-slate-300 transition-all text-xs font-bold text-[#111827] gap-3 group"

@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate.js';
+import { validate } from '../middleware/validate.js';
+import { profileUpdateSchema, imageUploadSchema } from '../validators/profile.validators.js';
 import {
   getMe,
   updateMe,
@@ -13,9 +15,9 @@ const router = Router();
 
 // Secure editing routes
 router.get('/me', authenticate, getMe);
-router.put('/me', authenticate, updateMe);
-router.post('/me/upload-avatar', authenticate, uploadAvatar);
-router.post('/me/upload-cover', authenticate, uploadCover);
+router.put('/me', authenticate, validate(profileUpdateSchema), updateMe);
+router.post('/me/upload-avatar', authenticate, validate(imageUploadSchema), uploadAvatar);
+router.post('/me/upload-cover', authenticate, validate(imageUploadSchema), uploadCover);
 
 // Public profile viewer routes
 router.get('/public/:slug', getPublic);

@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import clsx from "clsx";
+import { downloadVCardFile } from "../../lib/vcardHelper";
 import {
   Link2,
   Share,
@@ -57,12 +58,8 @@ export function ShareDialog({ isOpen, onClose, profile }) {
   };
 
   const handleDownloadVcard = () => {
-    const link = document.createElement("a");
-    link.href = `/api/v1/profiles/public/${profile.slug}/vcard`;
-    link.download = `${name.replace(/[^a-zA-Z0-9]+/g, "_")}.vcf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Built in the browser: a relative /api URL resolves to the Vercel host, not the API.
+    downloadVCardFile(profile);
     showToast("✅ Contact downloaded successfully.");
   };
 

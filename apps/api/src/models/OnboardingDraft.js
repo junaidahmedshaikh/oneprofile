@@ -37,6 +37,8 @@ const onboardingDraftSchema = new mongoose.Schema(
       country: { type: String, default: '' },
       tagline: { type: String, default: '' },
       description: { type: String, default: '' },
+      bio: { type: String, default: '' },
+      whatsAppNumber: { type: String, default: '' },
       gstNumber: { type: String, default: '' },
       registrationDetails: { type: String, default: '' },
       serviceArea: { type: String, default: '' },

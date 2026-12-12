@@ -364,7 +364,7 @@ export function DashboardPage() {
 
             <div className="flex items-center gap-4 pt-2">
               <div className="relative h-15 w-15 rounded-xl bg-[#163300] text-[#9FE870] font-display font-bold text-xl flex items-center justify-center shrink-0 shadow-2xs">
-                {healthScore || 95}%
+                {healthScore}%
               </div>
               <div className="space-y-1">
                 <div className="text-xs font-semibold text-[#121814] flex items-center gap-1.5">
