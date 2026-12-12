@@ -76,6 +76,25 @@ export const profileUpdateSchema = z.object({
   languages: list(30),
   skills: list(60),
   certifications: list(40, 160),
+  education: z
+    .array(
+      z.object({
+        _id: subId,
+        institution: z.string().trim().min(1).max(160),
+        degree: text(120),
+        field: text(120),
+        startYear: text(20),
+        endYear: text(20),
+      }),
+    )
+    .max(20)
+    .optional(),
+  projects: z
+    .array(z.object({ _id: subId, title: z.string().trim().min(1).max(120), description: text(2000), url: link }))
+    .max(30)
+    .optional(),
+  achievements: list(30, 300),
+  template: z.enum(['modern', 'executive']).optional(),
   companyName: text(120),
   headline: text(200),
   tagline: text(200),

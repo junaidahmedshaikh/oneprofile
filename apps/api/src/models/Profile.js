@@ -23,6 +23,22 @@ const productSchema = new mongoose.Schema({
   imageUrl: { type: String, default: '' }
 });
 
+const educationSchema = new mongoose.Schema({
+  institution: { type: String, required: true, trim: true },
+  degree: { type: String, trim: true, default: '' },
+  field: { type: String, trim: true, default: '' },
+  startYear: { type: String, trim: true, default: '' },
+  endYear: { type: String, trim: true, default: '' }
+});
+
+const projectSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  description: { type: String, trim: true, default: '' },
+  url: { type: String, trim: true, default: '' }
+});
+
+export const PROFILE_TEMPLATES = ['modern', 'executive'];
+
 const profileSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
@@ -62,6 +78,12 @@ const profileSchema = new mongoose.Schema(
     experience: [experienceSchema],
     skills: [{ type: String, trim: true }],
     certifications: [{ type: String, trim: true }],
+    education: [educationSchema],
+    projects: [projectSchema],
+    achievements: [{ type: String, trim: true }],
+
+    // Which design renders the public page. Content above is shared by every template.
+    template: { type: String, enum: PROFILE_TEMPLATES, default: 'modern' },
     
     // Offerings
     services: [serviceSchema],

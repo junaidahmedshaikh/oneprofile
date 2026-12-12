@@ -51,7 +51,7 @@ export function LeadsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2.5xl sm:text-3xl font-bold tracking-tight text-[#121814]">Enquiries</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#121814]">Enquiries</h1>
           <p className="text-xs sm:text-sm text-[#576159] mt-1">Messages visitors sent from your public profile.</p>
         </div>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={!totalAll}>

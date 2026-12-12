@@ -1,4 +1,5 @@
 import { safeHref } from "../../lib/safeHref";
+import { ProfileHighlights } from "./ProfileHighlights";
 import { themeStyles } from "../../lib/theme";
 import { trackProfileEvent } from "../../lib/leadApi";
 import clsx from "clsx";
@@ -409,6 +410,8 @@ Thank you.`;
               </div>
             )}
           </motion.section>
+
+          <ProfileHighlights profile={profile} />
 
           {/* D. Social Links Row */}
           {profile.socialLinks &&

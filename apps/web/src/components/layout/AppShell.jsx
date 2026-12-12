@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   UserCheck,
   Inbox,
+  Palette,
   Globe,
   ExternalLink,
   LogOut,
@@ -32,6 +33,11 @@ const navItems = [
     to: "/identity",
     label: "Identity Studio",
     icon: UserCheck,
+  },
+  {
+    to: "/templates",
+    label: "Profile Template",
+    icon: Palette,
   },
   {
     to: "/leads",
