@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node src/server.js",
     "start": "node src/server.js",
-    "test": "node --test \"test/**/*.test.js\" \"src/**/*.test.js\"",
+    "test": "node --import ./test/setup-env.js --test \"test/**/*.test.js\" \"src/**/*.test.js\"",
     "lint": "echo \"Add ESLint in the next module\""
   },
   "dependencies": {
