@@ -74,3 +74,16 @@ test('link clicks show up as popular links on the dashboard', async () => {
   const dash = await api().get('/api/v1/dashboard/summary').set('Authorization', bearer(owner));
   assert.deepEqual(dash.body.data.popularLinks[0], { title: 'Instagram', clicks: 2, url: '#' });
 });
+
+test('views: crawlers are not counted and repeat visits within 30 minutes count once', async () => {
+  const owner = await makeOwner('views-shop');
+  const { ProfileView } = await import('../src/models/ProfileView.js');
+  await api().get('/api/v1/profiles/public/views-shop').set('User-Agent', 'WhatsApp/2.23.20 A');
+  await api().get('/api/v1/profiles/public/views-shop').set('User-Agent', 'Mozilla/5.0 Safari');
+  await new Promise((r) => setTimeout(r, 150));
+  await api().get('/api/v1/profiles/public/views-shop').set('User-Agent', 'Mozilla/5.0 Safari');
+  await new Promise((r) => setTimeout(r, 200));
+  const views = await ProfileView.find({ userId: owner._id }).lean();
+  assert.equal(views.length, 1);
+  assert.match(views[0].visitorIp, /^[0-9a-f]{64}$/); // hashed, not a raw IP
+});

@@ -7,6 +7,7 @@ import { ApiError } from '../utils/apiError.js';
 import { uploadLogoDataUri, uploadCoverDataUri } from "./storage/cloudinary.service.js";
 import { env } from "../config/env.js";
 import QRCode from "qrcode";
+import { sha256 } from "../utils/crypto.js";
 
 /**
  * Generate a unique slug based on a user's name or company name
@@ -161,6 +162,13 @@ export async function updateProfile(userId, updateData) {
   return populateShareAssets(profile);
 }
 
+const BOT_UA =
+  /bot|crawler|spider|facebookexternalhit|whatsapp|telegram|slack|discord|linkedin|twitter|embedly|pinterest|skype|vkshare|applebot|bingpreview|headless|lighthouse/i;
+
+// Visitor id for counting: a keyed hash, so raw IP addresses are never stored.
+const visitorKey = (ip, ua) => sha256(`${env.JWT_REFRESH_SECRET}|${ip || ''}|${ua || ''}`);
+const VIEW_DEDUPE_MS = 30 * 60 * 1000;
+
 /**
  * Fetch a public profile by its slug.
  * Records a page view and visitor activity in the background.
@@ -175,12 +183,20 @@ export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
     throw new ApiError(403, 'This profile is set to private');
   }
 
-  // Log view statistics in background (non-blocking)
-  (async () => {
+  // Log view statistics in background (non-blocking); crawlers and link previews are not views.
+  if (!BOT_UA.test(userAgent || '')) (async () => {
     try {
+      const visitor = visitorKey(visitorIp, userAgent);
+      // One view per visitor per 30 minutes, so refreshes don't inflate counts.
+      const recent = await ProfileView.exists({
+        userId: profile.userId,
+        visitorIp: visitor,
+        createdAt: { $gt: new Date(Date.now() - VIEW_DEDUPE_MS) },
+      });
+      if (recent) return;
       await ProfileView.create({
         userId: profile.userId,
-        visitorIp,
+        visitorIp: visitor,
         userAgent,
         referrer: referrer || 'direct'
       });
