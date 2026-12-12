@@ -17,6 +17,7 @@ import { PublicProfilePage } from "../pages/PublicProfilePage";
 import { DigitalCardPage } from "../pages/DigitalCardPage";
 import { LandingPage } from "../pages/LandingPage";
 import { PricingPage } from "../pages/PricingPage";
+import { LeadsPage } from "../pages/LeadsPage";
 
 export function App() {
   return (
@@ -62,6 +63,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/identity" element={<IdentityPage />} />
+          <Route path="/leads" element={<LeadsPage />} />
         </Route>
       </Route>
 

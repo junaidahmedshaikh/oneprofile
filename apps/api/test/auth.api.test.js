@@ -1,46 +1,7 @@
-// API integration tests against an in-memory MongoDB. Env is set before the app is imported.
-import test, { before, after } from 'node:test';
+// Auth, profile and dashboard API tests.
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MongoMemoryServer } from 'mongodb-memory-server';
-
-const mongo = await MongoMemoryServer.create();
-Object.assign(process.env, {
-  NODE_ENV: 'test',
-  MONGODB_URI: mongo.getUri('oneprofile-test'),
-  CLIENT_URL: 'http://localhost:5173',
-  JWT_ACCESS_SECRET: 'test-access-secret-that-is-at-least-32-chars',
-  JWT_REFRESH_SECRET: 'test-refresh-secret-that-is-at-least-32-chars',
-});
-
-const { default: request } = await import('supertest');
-const { default: mongoose } = await import('mongoose');
-const { createApp } = await import('../src/app.js');
-const { User } = await import('../src/models/User.js');
-const { hashPassword } = await import('../src/utils/password.js');
-const { buildAuthTokens } = await import('../src/services/token.service.js');
-
-const app = createApp();
-const api = () => request(app);
-
-async function makeUser(fields = {}) {
-  return User.create({
-    name: 'Test User',
-    email: `u${Date.now()}${Math.random().toString(36).slice(2, 6)}@example.com`,
-    passwordHash: await hashPassword('Password123!'),
-    status: 'active',
-    emailVerified: true,
-    ...fields,
-  });
-}
-const bearer = (user) => `Bearer ${buildAuthTokens(user, new mongoose.Types.ObjectId()).accessToken}`;
-
-before(async () => {
-  await api().get('/api/v1/profiles/public/warmup'); // triggers the app's DB connect
-});
-after(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
-});
+import { api, makeUser, bearer, mongoose, User } from './helpers.js';
 
 test('forgot password request accepts {email} and does not reveal unknown accounts', async () => {
   const res = await api().post('/api/v1/auth/forgot-password/request').send({ email: 'nobody@example.com' });

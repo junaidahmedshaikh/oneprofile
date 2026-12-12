@@ -5,7 +5,10 @@ const activitySchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     type: {
       type: String,
-      enum: ['profile_view', 'card_shared', 'lead_captured', 'onboarding_step', 'onboarding_published', 'appointment_booked'],
+      enum: [
+        'profile_view', 'card_shared', 'onboarding_step', 'onboarding_published', 'appointment_booked',
+        'lead_captured', 'link_clicked', 'vcard_downloaded', 'contact_clicked', 'qr_scanned'
+      ],
       required: true,
       index: true
     },

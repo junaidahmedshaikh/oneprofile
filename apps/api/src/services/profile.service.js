@@ -235,7 +235,8 @@ export async function populateShareAssets(profile) {
   profile.publicProfileUrl = publicUrl;
 
   try {
-    const qrCode = await QRCode.toDataURL(publicUrl, {
+    // ?src=qr lets the public page count scans of this code.
+    const qrCode = await QRCode.toDataURL(`${publicUrl}?src=qr`, {
       margin: 1,
       width: 400,
       color: {

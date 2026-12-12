@@ -1,0 +1,76 @@
+// Enquiries (leads) and public analytics events.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { api, makeUser, makeOwner, bearer } from './helpers.js';
+
+test('visitor enquiry is stored and shows in the owner inbox', async () => {
+  const owner = await makeOwner('lead-shop');
+  const sent = await api()
+    .post('/api/v1/profiles/public/lead-shop/leads')
+    .send({ name: 'Asha', email: 'asha@example.com', message: 'Price for 100 cards?', subject: 'Printing' });
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
+
+  const inbox = await api().get('/api/v1/leads').set('Authorization', bearer(owner));
+  assert.equal(inbox.status, 200);
+  assert.equal(inbox.body.data.length, 1);
+  assert.equal(inbox.body.data[0].name, 'Asha');
+  assert.equal(inbox.body.meta.counts.new, 1);
+});
+
+test('enquiry needs a way to reply, and honeypot submissions are dropped', async () => {
+  const owner = await makeOwner('lead-shop-2');
+  const noContact = await api().post('/api/v1/profiles/public/lead-shop-2/leads').send({ name: 'No Contact' });
+  assert.equal(noContact.status, 400);
+
+  const bot = await api()
+    .post('/api/v1/profiles/public/lead-shop-2/leads')
+    .send({ name: 'Bot', email: 'bot@example.com', website: 'http://spam' });
+  assert.equal(bot.status, 201);
+  const inbox = await api().get('/api/v1/leads').set('Authorization', bearer(owner));
+  assert.equal(inbox.body.data.length, 0);
+});
+
+test('owner updates status and notes; other users cannot', async () => {
+  const owner = await makeOwner('lead-shop-3');
+  await api().post('/api/v1/profiles/public/lead-shop-3/leads').send({ name: 'Ravi', phone: '+91 98765 43210' });
+  const [lead] = (await api().get('/api/v1/leads').set('Authorization', bearer(owner))).body.data;
+
+  const stranger = await makeUser();
+  const denied = await api().patch(`/api/v1/leads/${lead._id}`).set('Authorization', bearer(stranger)).send({ status: 'won' });
+  assert.equal(denied.status, 404);
+
+  const res = await api().patch(`/api/v1/leads/${lead._id}`).set('Authorization', bearer(owner)).send({ status: 'contacted', notes: 'Called back' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.status, 'contacted');
+
+  const filtered = await api().get('/api/v1/leads?status=contacted').set('Authorization', bearer(owner));
+  assert.equal(filtered.body.data.length, 1);
+});
+
+test('CSV export escapes formulas', async () => {
+  const owner = await makeOwner('lead-shop-4');
+  await api().post('/api/v1/profiles/public/lead-shop-4/leads').send({ name: '=HYPERLINK("x")', email: 'a@b.co' });
+  const res = await api().get('/api/v1/leads/export').set('Authorization', bearer(owner));
+  assert.equal(res.status, 200);
+  assert.match(res.headers['content-type'], /text\/csv/);
+  assert.ok(res.text.includes(`"'=HYPERLINK(""x"")"`), res.text);
+});
+
+test('private profiles accept no enquiries', async () => {
+  await makeOwner('lead-private', { visibility: 'private' });
+  const res = await api().post('/api/v1/profiles/public/lead-private/leads').send({ name: 'Asha', email: 'asha@example.com' });
+  assert.equal(res.status, 404);
+});
+
+test('link clicks show up as popular links on the dashboard', async () => {
+  const owner = await makeOwner('event-shop');
+  for (let i = 0; i < 2; i++) {
+    const r = await api().post('/api/v1/profiles/public/event-shop/events').send({ type: 'link_clicked', label: 'Instagram' });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+  }
+  const bad = await api().post('/api/v1/profiles/public/event-shop/events').send({ type: 'profile_view' });
+  assert.equal(bad.status, 400);
+
+  const dash = await api().get('/api/v1/dashboard/summary').set('Authorization', bearer(owner));
+  assert.deepEqual(dash.body.data.popularLinks[0], { title: 'Instagram', clicks: 2, url: '#' });
+});
