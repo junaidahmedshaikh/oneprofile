@@ -1,3 +1,4 @@
+import { clearAuthCookies } from '../utils/cookies.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ok } from '../utils/apiResponse.js';
 import { env } from '../config/env.js';
@@ -10,7 +11,6 @@ import {
   logoutSession,
   logoutEverywhere,
   me,
-  listSessions,
   resetPassword as resetPasswordService,
   loginWithGoogleProfile,
   resendRegistrationOtp,
@@ -49,11 +49,6 @@ function setAuthCookies(res, { accessToken, refreshToken }) {
     path: '/',
     maxAge: 1000 * 60 * 60 * 24 * 30
   });
-}
-
-function clearAuthCookies(res) {
-  res.clearCookie(runtimeEnv.ACCESS_TOKEN_COOKIE_NAME, { path: '/' });
-  res.clearCookie(runtimeEnv.REFRESH_TOKEN_COOKIE_NAME, { path: '/' });
 }
 
 export const register = asyncHandler(async (req, res) => {
@@ -126,11 +121,6 @@ export const logoutAll = asyncHandler(async (req, res) => {
 export const profile = asyncHandler(async (req, res) => {
   const user = await me(req.auth.sub);
   return ok(res, { data: { user } });
-});
-
-export const sessions = asyncHandler(async (req, res) => {
-  const data = await listSessions(req.auth.sub);
-  return ok(res, { data });
 });
 
 export const resetPassword = asyncHandler(async (req, res) => {

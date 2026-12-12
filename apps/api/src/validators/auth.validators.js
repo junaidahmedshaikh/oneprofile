@@ -95,3 +95,13 @@ export const changeEmailConfirmSchema = z.object({
   otp: z.string().length(6, "OTP must be exactly 6 digits"),
 });
 
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(200).optional().default(''),
+  newPassword: password.max(200),
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().max(200).optional().default(''),
+  confirmEmail: z.string().max(254).optional().default(''),
+});

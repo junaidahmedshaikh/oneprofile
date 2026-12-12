@@ -9,8 +9,6 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true, unique: true, sparse: true, index: true },
     passwordHash: { type: String, default: null },
     avatarUrl: { type: String, default: '' },
-    roles: [{ type: String, trim: true, default: 'user' }],
-    permissions: [{ type: String, trim: true }],
     status: {
       type: String,
       enum: ['pending', 'active', 'suspended', 'deleted'],
@@ -45,6 +43,7 @@ userSchema.virtual('displayName').get(function displayName() {
 userSchema.set('toJSON', {
   virtuals: true,
   transform: (_doc, ret) => {
+    ret.hasPassword = Boolean(ret.passwordHash); // lets the UI ask for the current password only when there is one
     delete ret.passwordHash;
     return ret;
   }

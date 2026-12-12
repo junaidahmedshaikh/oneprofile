@@ -11,7 +11,6 @@ import { issueOtp, verifyOtp, generateEmailOtp, verifyEmailOtp } from "./otp.ser
 import {
   createOrUpdateDevice,
   createSession,
-  listUserSessions,
   revokeAllUserSessions,
   revokeSessionByRefreshToken,
   rotateSession,
@@ -372,10 +371,6 @@ export async function me(userId) {
   if (!user)
     throw new ApiError(404, "Account not found", "AUTH_ACCOUNT_NOT_FOUND");
   return sanitizeUser(user);
-}
-
-export async function listSessions(userId) {
-  return listUserSessions(userId);
 }
 
 export async function resetPassword({ token, password }) {

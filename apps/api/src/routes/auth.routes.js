@@ -9,7 +9,6 @@ import {
   logout,
   logoutAll,
   profile,
-  sessions,
   resetPassword,
   googleStart,
   googleCallback,
@@ -34,8 +33,11 @@ import {
   forgotPasswordRequestSchema,
   forgotPasswordVerifySchema,
   changeEmailRequestSchema,
-  changeEmailConfirmSchema
+  changeEmailConfirmSchema,
+  changePasswordSchema,
+  deleteAccountSchema
 } from '../validators/auth.validators.js';
+import { changePassword, listSessions as listAccountSessions, revokeSession, deleteAccount } from '../controllers/account.controller.js';
 
 const router = Router();
 
@@ -59,7 +61,6 @@ router.post('/refresh', validate(refreshSchema), refresh);
 router.post('/logout', logout);
 router.post('/logout-all', authenticate, logoutAll);
 router.get('/me', authenticate, profile);
-router.get('/sessions', authenticate, sessions);
 router.post('/reset-password', guessLimiter, validate(resetPasswordSchema), resetPassword);
 router.get('/google', googleStart);
 router.get('/google/callback', googleCallback);
@@ -71,5 +72,12 @@ router.post('/forgot-password/request', sendLimiter, validate(forgotPasswordRequ
 router.post('/forgot-password/verify', guessLimiter, validate(forgotPasswordVerifySchema), verifyForgotPassword);
 router.post('/change-email/request', sendLimiter, authenticate, validate(changeEmailRequestSchema), requestChangeEmail);
 router.post('/change-email/confirm', authenticate, validate(changeEmailConfirmSchema), confirmChangeEmailVerify);
+
+
+// Account settings
+router.post('/change-password', guessLimiter, authenticate, validate(changePasswordSchema), changePassword);
+router.get('/sessions', authenticate, listAccountSessions);
+router.delete('/sessions/:id', authenticate, revokeSession);
+router.delete('/account', guessLimiter, authenticate, validate(deleteAccountSchema), deleteAccount);
 
 export default router;

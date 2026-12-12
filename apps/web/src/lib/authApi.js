@@ -6,15 +6,18 @@ export const authApi = {
   requestOtpLogin: (payload) => api.post('/auth/otp/request', payload),
   verifyOtpLogin: (payload) => api.post('/auth/otp/verify', payload),
   resetPassword: (payload) => api.post('/auth/reset-password', payload),
-  verifyEmailRequest: (payload) => api.post('/auth/verify-email/request', payload),
-  verifyEmailConfirm: (payload) => api.post('/auth/verify-email/confirm', payload),
-  verifyPhoneRequest: (payload) => api.post('/auth/verify-phone/request', payload),
-  verifyPhoneConfirm: (payload) => api.post('/auth/verify-phone/confirm', payload),
   refresh: () => executeRefresh(),
-  logout: () => api.post('/auth/logout', {}),
+  // Sends the stored fallback token too, so the server revokes the session even when cookies are blocked.
+  logout: () =>
+    api
+      .post('/auth/logout', { refreshToken: localStorage.getItem('oneprofile_fallback_refresh_token') || undefined })
+      .finally(() => localStorage.removeItem('oneprofile_fallback_refresh_token')),
   me: () => api.get('/auth/me'),
   sessions: () => api.get('/auth/sessions'),
   logoutAll: () => api.post('/auth/logout-all', {}),
+  changePassword: (payload) => api.post('/auth/change-password', payload),
+  revokeSession: (id) => api.delete(`/auth/sessions/${id}`),
+  deleteAccount: (payload) => api.delete('/auth/account', { data: payload }),
   googleStart: () => api.get('/auth/google'),
   googleCallback: (payload) => api.post('/auth/google/callback', payload),
   
