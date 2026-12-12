@@ -2,7 +2,7 @@ import pino from 'pino';
 import { env } from './env.js';
 
 export const logger = pino({
-  level: env.NODE_ENV === 'production' ? 'info' : 'debug',
+  level: { production: 'info', test: 'silent' }[env.NODE_ENV] || 'debug',
   base: undefined,
   timestamp: pino.stdTimeFunctions.isoTime,
   redact: {

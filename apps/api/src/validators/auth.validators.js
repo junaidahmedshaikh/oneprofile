@@ -59,23 +59,9 @@ export const otpVerifySchema = z.object({
     .optional(),
 });
 
-export const forgotPasswordSchema = z.object({
-  identifier: z.string().min(3),
-});
-
 export const resetPasswordSchema = z.object({
   token: z.string().min(8),
   password,
-});
-
-export const emailVerifySchema = z.object({
-  email: z.string().email(),
-  otp: z.string().min(4).max(10),
-});
-
-export const phoneVerifySchema = z.object({
-  phone: z.string().min(8).max(20),
-  otp: z.string().min(4).max(10),
 });
 
 export const refreshSchema = z.object({

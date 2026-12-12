@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate } from '../middleware/authenticate.js';
+import { authenticate, requireVerified } from '../middleware/authenticate.js';
 import { validate } from '../middleware/validate.js';
 import {
   onboardingSaveSchema,
@@ -24,12 +24,12 @@ const router = Router();
 
 router.get('/lookups', lookups);
 router.get('/me', authenticate, state);
-router.put('/me', authenticate, validate(onboardingSaveSchema), save);
-router.post('/step', authenticate, validate(onboardingStepSchema), stepComplete);
-router.post('/skip', authenticate, validate(onboardingSkipSchema), stepSkip);
-router.post('/logo', authenticate, validate(onboardingLogoSchema), logo);
-router.post('/content/ai', authenticate, aiContent);
-router.post('/resume-later', authenticate, validate(onboardingResumeSchema), resume);
-router.post('/publish', authenticate, publish);
+router.put('/me', authenticate, requireVerified, validate(onboardingSaveSchema), save);
+router.post('/step', authenticate, requireVerified, validate(onboardingStepSchema), stepComplete);
+router.post('/skip', authenticate, requireVerified, validate(onboardingSkipSchema), stepSkip);
+router.post('/logo', authenticate, requireVerified, validate(onboardingLogoSchema), logo);
+router.post('/content/ai', authenticate, requireVerified, aiContent);
+router.post('/resume-later', authenticate, requireVerified, validate(onboardingResumeSchema), resume);
+router.post('/publish', authenticate, requireVerified, publish);
 
 export default router;

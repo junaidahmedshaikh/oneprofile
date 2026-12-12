@@ -11,12 +11,7 @@ import {
   logoutEverywhere,
   me,
   listSessions,
-  startForgotPassword,
   resetPassword as resetPasswordService,
-  requestEmailVerification as requestEmailVerificationService,
-  verifyEmail,
-  requestPhoneVerification as requestPhoneVerificationService,
-  verifyPhone,
   loginWithGoogleProfile,
   resendRegistrationOtp,
   confirmRegistrationOtp,
@@ -138,34 +133,9 @@ export const sessions = asyncHandler(async (req, res) => {
   return ok(res, { data });
 });
 
-export const forgotPassword = asyncHandler(async (req, res) => {
-  const data = await startForgotPassword(req.body);
-  return ok(res, { message: 'If the account exists, a reset link has been sent.', data });
-});
-
 export const resetPassword = asyncHandler(async (req, res) => {
   const data = await resetPasswordService(req.body);
   return ok(res, { message: 'Password updated successfully', data });
-});
-
-export const requestEmailVerification = asyncHandler(async (req, res) => {
-  const data = await requestEmailVerificationService(req.auth.sub, req.body.email);
-  return ok(res, { message: 'Verification code sent', data });
-});
-
-export const confirmEmailVerification = asyncHandler(async (req, res) => {
-  const data = await verifyEmail(req.body);
-  return ok(res, { message: 'Email verified', data });
-});
-
-export const requestPhoneVerification = asyncHandler(async (req, res) => {
-  const data = await requestPhoneVerificationService(req.auth.sub, req.body.phone);
-  return ok(res, { message: 'Verification code sent', data });
-});
-
-export const confirmPhoneVerification = asyncHandler(async (req, res) => {
-  const data = await verifyPhone(req.body);
-  return ok(res, { message: 'Phone verified', data });
 });
 
 export const googleStart = asyncHandler(async (req, res) => {

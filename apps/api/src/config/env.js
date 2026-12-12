@@ -11,7 +11,8 @@ const envPath = [apiEnvPath, rootEnvPath].find((candidate) =>
   fs.existsSync(candidate),
 );
 
-if (envPath) {
+// Tests set their own values; loading .env there could send real emails with real keys.
+if (envPath && process.env.NODE_ENV !== "test") {
   dotenv.config({ path: envPath });
 }
 

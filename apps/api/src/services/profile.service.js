@@ -196,7 +196,9 @@ export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
     }
   })();
 
-  return populateShareAssets(profile);
+  // Visitors get the page content, not the owner's internal account id.
+  const { userId: _owner, __v, ...publicFields } = (await populateShareAssets(profile)).toObject();
+  return publicFields;
 }
 
 export async function uploadProfileAvatar(userId, dataUri) {

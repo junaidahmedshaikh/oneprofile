@@ -14,7 +14,8 @@ export async function getDashboardSummary(userIdParam) {
   const profile = await Profile.findOne({ userId });
 
   const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // UTC days, to match $dateToString below (local midnight shifted buckets off by a day outside UTC).
+  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
   // 1. Quick Statistics
   const totalViews = await ProfileView.countDocuments({ userId });
@@ -26,7 +27,7 @@ export async function getDashboardSummary(userIdParam) {
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfDay.getTime() - i * 24 * 60 * 60 * 1000);
     return {
-      date: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      date: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
       timestamp: d,
       views: 0
     };
