@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { Lead } from '../models/Lead.js';
-import { Profile } from '../models/Profile.js';
+import { findProfileBySlug } from './profile.service.js';
 import { User } from '../models/User.js';
 import { Activity } from '../models/Activity.js';
 import { Notification } from '../models/Notification.js';
@@ -10,7 +10,7 @@ import { logger } from '../config/logger.js';
 import { sendMail } from './email.service.js';
 
 async function findVisibleProfile(slug) {
-  const profile = await Profile.findOne({ slug }).select('_id userId visibility companyName title profileType');
+  const profile = await findProfileBySlug(slug, '_id userId visibility companyName title profileType');
   if (!profile || profile.visibility === 'private') {
     throw new ApiError(404, 'Profile page not found', 'PROFILE_NOT_FOUND');
   }

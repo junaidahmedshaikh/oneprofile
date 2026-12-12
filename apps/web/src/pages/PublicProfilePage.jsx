@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { profileApi } from "../lib/profileApi";
@@ -14,6 +14,7 @@ import { EnquiryForm } from "../components/profile/EnquiryForm";
 
 export function PublicProfilePage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
 
   // 1. Fetch Public Profile
   const {
@@ -30,9 +31,16 @@ export function PublicProfilePage() {
     enabled: !!slug,
   });
 
+  // An old URL from before a rename: move to the current one (keeps ?src=qr).
+  React.useEffect(() => {
+    if (profile?.slug && profile.slug !== slug) {
+      navigate(`/p/${profile.slug}${window.location.search}`, { replace: true });
+    }
+  }, [profile, slug, navigate]);
+
   // Printed QR codes link with ?src=qr; count those visits once per page load.
   React.useEffect(() => {
-    if (profile && new URLSearchParams(window.location.search).get("src") === "qr") {
+    if (profile?.slug === slug && new URLSearchParams(window.location.search).get("src") === "qr") {
       trackProfileEvent(slug, "qr_scanned");
     }
   }, [profile, slug]);

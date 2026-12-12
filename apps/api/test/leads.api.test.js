@@ -98,3 +98,15 @@ test('product image upload returns a URL (inline when Cloudinary is not configur
   const bad = await api().post('/api/v1/profiles/me/upload-image').set('Authorization', bearer(owner)).send({ dataUri: 'javascript:1' });
   assert.equal(bad.status, 400);
 });
+
+test('renaming the profile URL keeps the old link working', async () => {
+  const owner = await makeOwner('old-name');
+  const renamed = await api().put('/api/v1/profiles/me').set('Authorization', bearer(owner)).send({ slug: 'new-name' });
+  assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
+  const viaOld = await api().get('/api/v1/profiles/public/old-name');
+  assert.equal(viaOld.status, 200);
+  assert.equal(viaOld.body.data.slug, 'new-name');
+  assert.equal(viaOld.body.data.previousSlugs, undefined);
+  const lead = await api().post('/api/v1/profiles/public/old-name/leads').send({ name: 'Asha', email: 'a@b.co' });
+  assert.equal(lead.status, 201);
+});

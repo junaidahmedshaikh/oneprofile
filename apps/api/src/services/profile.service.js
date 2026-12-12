@@ -150,6 +150,9 @@ export async function updateProfile(userId, updateData) {
       throw new ApiError(400, 'Profile slug is already claimed by another user');
     }
     updateData.slug = slug;
+    updateData.previousSlugs = [profile.slug, ...(profile.previousSlugs || [])]
+      .filter((s, i, all) => s && s !== slug && all.indexOf(s) === i)
+      .slice(0, 10);
     
     // Sync to user collection
     await User.findByIdAndUpdate(userId, { publishedProfileSlug: slug });
@@ -173,8 +176,14 @@ const VIEW_DEDUPE_MS = 30 * 60 * 1000;
  * Fetch a public profile by its slug.
  * Records a page view and visitor activity in the background.
  */
+// Current URL first; otherwise an old one this profile used before a rename.
+export async function findProfileBySlug(slug, select) {
+  const query = (filter) => (select ? Profile.findOne(filter).select(select) : Profile.findOne(filter));
+  return (await query({ slug })) || (await query({ previousSlugs: slug }));
+}
+
 export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
-  const profile = await Profile.findOne({ slug });
+  const profile = await findProfileBySlug(slug);
   if (!profile) {
     throw new ApiError(404, 'Profile page not found');
   }
@@ -213,7 +222,7 @@ export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
   })();
 
   // Visitors get the page content, not the owner's internal account id.
-  const { userId: _owner, __v, ...publicFields } = (await populateShareAssets(profile)).toObject();
+  const { userId: _owner, __v, previousSlugs: _old, ...publicFields } = (await populateShareAssets(profile)).toObject();
   return publicFields;
 }
 
@@ -272,7 +281,7 @@ export async function populateShareAssets(profile) {
 }
 
 export async function getVCard(slug) {
-  const profile = await Profile.findOne({ slug });
+  const profile = await findProfileBySlug(slug);
   if (!profile) {
     throw new ApiError(404, 'Profile not found');
   }

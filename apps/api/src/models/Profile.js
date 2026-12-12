@@ -27,6 +27,8 @@ const profileSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
+    // Earlier URLs, so shared links and printed QR codes keep working after a rename.
+    previousSlugs: { type: [{ type: String, trim: true, lowercase: true }], default: [], index: true },
     profileType: { type: String, enum: ['business', 'professional'], default: 'business', index: true },
     industry: { type: String, default: '' },
     businessCategory: { type: String, default: '' },
