@@ -7,6 +7,7 @@ import { ApiError } from '../utils/apiError.js';
 import { uploadLogoDataUri, uploadCoverDataUri } from "./storage/cloudinary.service.js";
 import { env } from "../config/env.js";
 import QRCode from "qrcode";
+import { sha256 } from "../utils/crypto.js";
 
 /**
  * Generate a unique slug based on a user's name or company name
@@ -149,6 +150,9 @@ export async function updateProfile(userId, updateData) {
       throw new ApiError(400, 'Profile slug is already claimed by another user');
     }
     updateData.slug = slug;
+    updateData.previousSlugs = [profile.slug, ...(profile.previousSlugs || [])]
+      .filter((s, i, all) => s && s !== slug && all.indexOf(s) === i)
+      .slice(0, 10);
     
     // Sync to user collection
     await User.findByIdAndUpdate(userId, { publishedProfileSlug: slug });
@@ -161,12 +165,25 @@ export async function updateProfile(userId, updateData) {
   return populateShareAssets(profile);
 }
 
+const BOT_UA =
+  /bot|crawler|spider|facebookexternalhit|whatsapp|telegram|slack|discord|linkedin|twitter|embedly|pinterest|skype|vkshare|applebot|bingpreview|headless|lighthouse/i;
+
+// Visitor id for counting: a keyed hash, so raw IP addresses are never stored.
+const visitorKey = (ip, ua) => sha256(`${env.JWT_REFRESH_SECRET}|${ip || ''}|${ua || ''}`);
+const VIEW_DEDUPE_MS = 30 * 60 * 1000;
+
 /**
  * Fetch a public profile by its slug.
  * Records a page view and visitor activity in the background.
  */
+// Current URL first; otherwise an old one this profile used before a rename.
+export async function findProfileBySlug(slug, select) {
+  const query = (filter) => (select ? Profile.findOne(filter).select(select) : Profile.findOne(filter));
+  return (await query({ slug })) || (await query({ previousSlugs: slug }));
+}
+
 export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
-  const profile = await Profile.findOne({ slug });
+  const profile = await findProfileBySlug(slug);
   if (!profile) {
     throw new ApiError(404, 'Profile page not found');
   }
@@ -175,12 +192,20 @@ export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
     throw new ApiError(403, 'This profile is set to private');
   }
 
-  // Log view statistics in background (non-blocking)
-  (async () => {
+  // Log view statistics in background (non-blocking); crawlers and link previews are not views.
+  if (!BOT_UA.test(userAgent || '')) (async () => {
     try {
+      const visitor = visitorKey(visitorIp, userAgent);
+      // One view per visitor per 30 minutes, so refreshes don't inflate counts.
+      const recent = await ProfileView.exists({
+        userId: profile.userId,
+        visitorIp: visitor,
+        createdAt: { $gt: new Date(Date.now() - VIEW_DEDUPE_MS) },
+      });
+      if (recent) return;
       await ProfileView.create({
         userId: profile.userId,
-        visitorIp,
+        visitorIp: visitor,
         userAgent,
         referrer: referrer || 'direct'
       });
@@ -196,7 +221,9 @@ export async function getPublicProfile(slug, visitorIp, userAgent, referrer) {
     }
   })();
 
-  return populateShareAssets(profile);
+  // Visitors get the page content, not the owner's internal account id.
+  const { userId: _owner, __v, previousSlugs: _old, ...publicFields } = (await populateShareAssets(profile)).toObject();
+  return publicFields;
 }
 
 export async function uploadProfileAvatar(userId, dataUri) {
@@ -226,6 +253,18 @@ export async function uploadProfileCover(userId, dataUri) {
   return populateShareAssets(profile);
 }
 
+// QR images depend only on the URL; cache them instead of re-rendering on every page view.
+const qrCache = new Map();
+const QR_CACHE_MAX = 1000;
+async function qrFor(publicUrl) {
+  if (qrCache.has(publicUrl)) return qrCache.get(publicUrl);
+  // ?src=qr lets the public page count scans of this code.
+  const png = await QRCode.toDataURL(`${publicUrl}?src=qr`, { margin: 1, width: 400, color: { dark: '#000000', light: '#ffffff' } });
+  if (qrCache.size >= QR_CACHE_MAX) qrCache.delete(qrCache.keys().next().value); // drop the oldest
+  qrCache.set(publicUrl, png);
+  return png;
+}
+
 export async function populateShareAssets(profile) {
   if (!profile) return profile;
 
@@ -233,15 +272,7 @@ export async function populateShareAssets(profile) {
   profile.publicProfileUrl = publicUrl;
 
   try {
-    const qrCode = await QRCode.toDataURL(publicUrl, {
-      margin: 1,
-      width: 400,
-      color: {
-        dark: '#000000',
-        light: '#ffffff'
-      }
-    });
-    profile.qrCodeUrl = qrCode;
+    profile.qrCodeUrl = await qrFor(publicUrl);
   } catch (err) {
     // Fail silently
   }
@@ -249,8 +280,12 @@ export async function populateShareAssets(profile) {
   return profile;
 }
 
+// vCard text escaping (RFC 6350): a newline in a field must not start a new property.
+const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const oneLine = (v) => String(v ?? '').replace(/[\r\n]+/g, ' '); // URIs and numbers: no escaping, just no line breaks
+
 export async function getVCard(slug) {
-  const profile = await Profile.findOne({ slug });
+  const profile = await findProfileBySlug(slug);
   if (!profile) {
     throw new ApiError(404, 'Profile not found');
   }
@@ -271,19 +306,19 @@ export async function getVCard(slug) {
   const parts = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `FN:${name}`,
+    `FN:${esc(name)}`,
   ];
 
-  if (org) parts.push(`ORG:${org}`);
-  if (title) parts.push(`TITLE:${title}`);
-  if (phone) parts.push(`TEL;TYPE=CELL:${phone}`);
-  if (whatsapp) parts.push(`TEL;TYPE=WORK,MSG:${whatsapp}`);
-  if (email) parts.push(`EMAIL;TYPE=PREF,INTERNET:${email}`);
-  if (website) parts.push(`URL:${website}`);
+  if (org) parts.push(`ORG:${esc(org)}`);
+  if (title) parts.push(`TITLE:${esc(title)}`);
+  if (phone) parts.push(`TEL;TYPE=CELL:${oneLine(phone)}`);
+  if (whatsapp) parts.push(`TEL;TYPE=WORK,MSG:${oneLine(whatsapp)}`);
+  if (email) parts.push(`EMAIL;TYPE=PREF,INTERNET:${esc(email)}`);
+  if (website) parts.push(`URL:${oneLine(website)}`);
   if (address) {
     const city = profile.location?.city || '';
     const country = profile.location?.country || '';
-    parts.push(`ADR;TYPE=WORK:;;${address.replace(/;/g, ' ')};${city};;${country}`);
+    parts.push(`ADR;TYPE=WORK:;;${esc(address)};${esc(city)};;${esc(country)}`);
   }
 
   parts.push('END:VCARD');

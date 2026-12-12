@@ -1,9 +1,8 @@
+import crypto from 'crypto';
 import { generateSecureToken, sha256 } from './crypto.js';
 
 export function generateOtp(length = 6) {
-  const max = 10 ** length;
-  const value = `${Math.floor(Math.random() * max)}`.padStart(length, '0');
-  return value;
+  return `${crypto.randomInt(0, 10 ** length)}`.padStart(length, '0');
 }
 
 export function createOtpChallenge(length = 6) {

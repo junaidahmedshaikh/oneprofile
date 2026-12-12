@@ -59,23 +59,9 @@ export const otpVerifySchema = z.object({
     .optional(),
 });
 
-export const forgotPasswordSchema = z.object({
-  identifier: z.string().min(3),
-});
-
 export const resetPasswordSchema = z.object({
   token: z.string().min(8),
   password,
-});
-
-export const emailVerifySchema = z.object({
-  email: z.string().email(),
-  otp: z.string().min(4).max(10),
-});
-
-export const phoneVerifySchema = z.object({
-  phone: z.string().min(8).max(20),
-  otp: z.string().min(4).max(10),
 });
 
 export const refreshSchema = z.object({
@@ -88,6 +74,10 @@ export const verifyRegistrationSchema = z.object({
 });
 
 export const resendRegistrationSchema = z.object({
+  email: z.string().email(),
+});
+
+export const forgotPasswordRequestSchema = z.object({
   email: z.string().email(),
 });
 
@@ -105,3 +95,13 @@ export const changeEmailConfirmSchema = z.object({
   otp: z.string().length(6, "OTP must be exactly 6 digits"),
 });
 
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(200).optional().default(''),
+  newPassword: password.max(200),
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().max(200).optional().default(''),
+  confirmEmail: z.string().max(254).optional().default(''),
+});

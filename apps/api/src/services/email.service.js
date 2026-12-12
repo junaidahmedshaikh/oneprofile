@@ -132,7 +132,8 @@ async function sendMailInternal({ to, subject, text, html }) {
 
   // 4. Fallback to Nodemailer SMTP
   if (!transport) {
-    logger.info({ to, subject, preview: text }, 'No HTTP Email API or SMTP configured, email skipped');
+    // The body usually holds an OTP: show it only in local development.
+    logger.info({ to, subject, ...(env.NODE_ENV === 'development' && { preview: text }) }, 'No HTTP Email API or SMTP configured, email skipped');
     return { skipped: true };
   }
 

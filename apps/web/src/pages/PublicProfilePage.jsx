@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { profileApi } from "../lib/profileApi";
@@ -9,9 +9,12 @@ import { ProfessionalPublicProfile } from "../components/profile/ProfessionalPub
 import { ShieldCheck, MessageSquare, Phone, Mail, Download, CheckCircle2 } from "lucide-react";
 import React from "react";
 import { downloadVCardFile } from "../lib/vcardHelper";
+import { trackProfileEvent } from "../lib/leadApi";
+import { EnquiryForm } from "../components/profile/EnquiryForm";
 
 export function PublicProfilePage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
 
   // 1. Fetch Public Profile
   const {
@@ -27,6 +30,20 @@ export function PublicProfilePage() {
     },
     enabled: !!slug,
   });
+
+  // An old URL from before a rename: move to the current one (keeps ?src=qr).
+  React.useEffect(() => {
+    if (profile?.slug && profile.slug !== slug) {
+      navigate(`/p/${profile.slug}${window.location.search}`, { replace: true });
+    }
+  }, [profile, slug, navigate]);
+
+  // Printed QR codes link with ?src=qr; count those visits once per page load.
+  React.useEffect(() => {
+    if (profile?.slug === slug && new URLSearchParams(window.location.search).get("src") === "qr") {
+      trackProfileEvent(slug, "qr_scanned");
+    }
+  }, [profile, slug]);
 
   if (isLoading) {
     return (
@@ -79,7 +96,7 @@ Thank you.`;
     profile?.contactDetails?.whatsAppNumber ||
     profile?.contactDetails?.phone;
 
-  const leadForm = (
+  const contactSection = (
     <div
       id="contact-section"
       className="bg-white border border-black/[0.08] shadow-[0_8px_30px_rgba(18,24,20,0.03)] rounded-2xl p-6 sm:p-8 space-y-6"
@@ -103,6 +120,7 @@ Thank you.`;
             href={`tel:${profile.contactDetails.phone.replace(/[\s\(\)-]/g, "")}`}
             className="h-10 px-4 rounded-xl border border-black/[0.08] hover:border-black/[0.15] bg-white text-[#121814] text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shrink-0"
             title="Call Phone"
+            onClick={() => trackProfileEvent(slug, "contact_clicked", "Call")}
           >
             <Phone className="w-3.5 h-3.5 text-[#163300]" />
             <span>Call</span>
@@ -113,6 +131,7 @@ Thank you.`;
             href={`mailto:${profile.contactDetails.email}`}
             className="h-10 px-4 rounded-xl border border-black/[0.08] hover:border-black/[0.15] bg-white text-[#121814] text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shrink-0"
             title="Send Email"
+            onClick={() => trackProfileEvent(slug, "contact_clicked", "Email")}
           >
             <Mail className="w-3.5 h-3.5 text-[#121814]" />
             <span>Email</span>
@@ -125,6 +144,7 @@ Thank you.`;
             rel="noreferrer"
             className="h-10 px-4 rounded-xl border border-black/[0.08] bg-[#F6F5EE] hover:bg-[#eae8de] text-[#163300] text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shrink-0"
             title="Message on WhatsApp"
+            onClick={() => trackProfileEvent(slug, "contact_clicked", "WhatsApp")}
           >
             <MessageSquare className="w-3.5 h-3.5 text-[#163300]" />
             <span>WhatsApp</span>
@@ -132,13 +152,21 @@ Thank you.`;
         )}
         <button
           type="button"
-          onClick={() => downloadVCardFile(profile)}
+          onClick={() => {
+            downloadVCardFile(profile);
+            trackProfileEvent(slug, "vcard_downloaded");
+          }}
           className="h-10 px-4 rounded-xl bg-[#163300] hover:bg-[#121814] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shrink-0 shadow-2xs"
           title="Save Contact (vCard)"
         >
           <Download className="w-3.5 h-3.5 text-[#9FE870]" />
           <span>Save Contact</span>
         </button>
+      </div>
+
+      <div className="pt-4 border-t border-black/[0.06] space-y-3">
+        <h3 className="text-sm font-semibold text-[#121814]">Send an enquiry</h3>
+        <EnquiryForm slug={slug} />
       </div>
 
       <div className="pt-4 border-t border-black/[0.06] grid grid-cols-2 gap-4 text-[10px] font-mono text-[#879289] uppercase tracking-wider">
@@ -157,9 +185,9 @@ Thank you.`;
       {/* Main Profile Page Content */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
         {profile.profileType === "professional" ? (
-          <ProfessionalPublicProfile profile={profile} leadForm={leadForm} />
+          <ProfessionalPublicProfile profile={profile} contactSection={contactSection} />
         ) : (
-          <BusinessPublicProfile profile={profile} leadForm={leadForm} />
+          <BusinessPublicProfile profile={profile} contactSection={contactSection} />
         )}
       </main>
 

@@ -2,8 +2,8 @@ import mongoose from "mongoose";
 import { User } from "../models/User.js";
 import { OAuthAccount } from "../models/OAuthAccount.js";
 import { PasswordResetToken } from "../models/PasswordResetToken.js";
-import { Role } from "../models/Role.js";
 import { env } from "../config/env.js";
+import { logger } from "../config/logger.js";
 import { comparePassword, hashPassword } from "../utils/password.js";
 import { ApiError } from "../utils/apiError.js";
 import { generateSecureToken, sha256 } from "../utils/crypto.js";
@@ -11,7 +11,6 @@ import { issueOtp, verifyOtp, generateEmailOtp, verifyEmailOtp } from "./otp.ser
 import {
   createOrUpdateDevice,
   createSession,
-  listUserSessions,
   revokeAllUserSessions,
   revokeSessionByRefreshToken,
   rotateSession,
@@ -24,57 +23,20 @@ import {
 import { sendMail } from "./email.service.js";
 import { sendSms } from "./sms.service.js";
 
-function sanitizeUser(user) {
-  return user.toJSON ? user.toJSON() : user;
+// Suspended or deleted accounts never get tokens; pending ones become active on first sign-in.
+export function assertAccountUsable(user) {
+  if (user.status === "suspended" || user.status === "deleted") {
+    throw new ApiError(403, "This account is not active", "AUTH_ACCOUNT_DISABLED");
+  }
 }
 
-async function ensureDefaultRoles() {
-  if (mongoose.connection.readyState !== 1) {
-    if (mongoose.connection.readyState === 2) {
-      await new Promise((resolve) => {
-        mongoose.connection.once("connected", resolve);
-        setTimeout(resolve, 5000);
-      });
-    }
-  }
+function activateUser(user) {
+  assertAccountUsable(user);
+  if (user.status === "pending") user.status = "active";
+}
 
-  if (mongoose.connection.readyState !== 1) {
-    console.warn("Database connection is not ready. Skipping role verification.");
-    return;
-  }
-
-  const defaults = [
-    {
-      name: "user",
-      scope: "platform",
-      description: "Default authenticated user",
-      permissions: ["auth:read:self"],
-    },
-    {
-      name: "admin",
-      scope: "platform",
-      description: "Platform administrator",
-      permissions: [
-        "auth:read:self",
-        "auth:manage:sessions",
-        "auth:manage:roles",
-      ],
-    },
-    {
-      name: "moderator",
-      scope: "platform",
-      description: "Content moderator",
-      permissions: ["auth:read:self"],
-    },
-  ];
-
-  for (const role of defaults) {
-    await Role.updateOne(
-      { name: role.name },
-      { $setOnInsert: role },
-      { upsert: true },
-    );
-  }
+function sanitizeUser(user) {
+  return user.toJSON ? user.toJSON() : user;
 }
 
 export async function registerUser({
@@ -88,7 +50,6 @@ export async function registerUser({
   ipAddress = "",
   device = {},
 }) {
-  await ensureDefaultRoles();
 
   const cleanEmail = email?.trim().toLowerCase();
   const cleanPhone = phone?.trim();
@@ -121,7 +82,6 @@ export async function registerUser({
     email: email || undefined,
     phone: phone || undefined,
     passwordHash: password ? await hashPassword(password) : null,
-    roles: ["user"],
     status: "pending",
   });
 
@@ -235,7 +195,7 @@ export async function loginWithEmailOrPhone({
 
   user.lastLoginAt = new Date();
   user.lastLoginIp = ipAddress;
-  user.status = "active";
+  activateUser(user);
   await user.save();
 
   const session = await createSession({
@@ -264,11 +224,12 @@ export async function requestOtpLogin({ identifier, purpose = "login" }) {
       ? { email: identifier.toLowerCase() }
       : { phone: identifier },
   );
+  const channel = identifier.includes("@") ? "email" : "phone";
+  // Same answer whether or not the account exists, so the endpoint can't be used to find accounts.
   if (!user) {
-    throw new ApiError(404, "Account not found", "AUTH_ACCOUNT_NOT_FOUND");
+    return { purpose, channel, expiresAt: new Date(Date.now() + env.OTP_TTL_MINUTES * 60 * 1000) };
   }
 
-  const channel = identifier.includes("@") ? "email" : "phone";
   const otp = await issueOtp({
     identifier: identifier.toLowerCase(),
     identifierType: channel,
@@ -346,7 +307,7 @@ export async function verifyOtpLogin({
 
   user.lastLoginAt = new Date();
   user.lastLoginIp = ipAddress;
-  user.status = "active";
+  activateUser(user);
   await user.save();
 
   return { user: sanitizeUser(user), ...tokens };
@@ -371,6 +332,7 @@ export async function refreshSession(refreshToken) {
   if (!user) {
     throw new ApiError(404, "Account not found", "AUTH_ACCOUNT_NOT_FOUND");
   }
+  assertAccountUsable(user);
 
   // Generate new tokens (which generates a new signed JWT refresh token)
   const tempSessionId = payload.sessionId;
@@ -411,35 +373,6 @@ export async function me(userId) {
   return sanitizeUser(user);
 }
 
-export async function listSessions(userId) {
-  return listUserSessions(userId);
-}
-
-export async function startForgotPassword({ identifier }) {
-  const user = await User.findOne(
-    identifier.includes("@")
-      ? { email: identifier.toLowerCase() }
-      : { phone: identifier },
-  );
-  if (!user) return { ok: true };
-  if (!user.email) return { ok: true };
-
-  const rawToken = generateSecureToken(32);
-  const tokenHash = sha256(rawToken);
-  const expiresAt = new Date(Date.now() + 1000 * 60 * 30);
-
-  await PasswordResetToken.deleteMany({ userId: user._id, usedAt: null });
-  await PasswordResetToken.create({ userId: user._id, tokenHash, expiresAt });
-
-  await sendMail({
-    to: user.email,
-    subject: "Reset your oneprofile password",
-    text: `Use this secure reset token: ${rawToken}. It expires in 30 minutes.`,
-  });
-
-  return { ok: true };
-}
-
 export async function resetPassword({ token, password }) {
   const tokenHash = sha256(token);
   const record = await PasswordResetToken.findOne({
@@ -462,7 +395,7 @@ export async function resetPassword({ token, password }) {
   }
 
   user.passwordHash = await hashPassword(password);
-  user.status = "active";
+  activateUser(user);
   await user.save();
 
   record.usedAt = new Date();
@@ -470,87 +403,6 @@ export async function resetPassword({ token, password }) {
 
   await logoutEverywhere(user._id);
   return { ok: true };
-}
-
-export async function requestEmailVerification(userId, email) {
-  const otp = await issueOtp({
-    identifier: email.toLowerCase(),
-    identifierType: "email",
-    purpose: "email_verification",
-    userId,
-  });
-
-  await sendMail({
-    to: email,
-    subject: "Verify your oneprofile email",
-    text: `Your verification code is ${otp.otp}. It expires in ${env.OTP_TTL_MINUTES} minutes.`,
-  });
-
-  return { ok: true };
-}
-
-export async function verifyEmail({ email, otp }) {
-  const result = await verifyOtp({
-    identifier: email.toLowerCase(),
-    purpose: "email_verification",
-    otp,
-  });
-  if (!result.valid) {
-    throw new ApiError(
-      400,
-      "Invalid verification code",
-      "AUTH_EMAIL_VERIFICATION_INVALID",
-    );
-  }
-
-  const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user)
-    throw new ApiError(404, "Account not found", "AUTH_ACCOUNT_NOT_FOUND");
-
-  user.emailVerifiedAt = new Date();
-  user.status = "active";
-  await user.save();
-  return { ok: true, user: sanitizeUser(user) };
-}
-
-export async function requestPhoneVerification(userId, phone) {
-  const otp = await issueOtp({
-    identifier: phone,
-    identifierType: "phone",
-    purpose: "phone_verification",
-    userId,
-  });
-
-  await sendSms({
-    to: phone,
-    message: `Your oneprofile verification code is ${otp.otp}. It expires in ${env.OTP_TTL_MINUTES} minutes.`,
-  });
-
-  return { ok: true };
-}
-
-export async function verifyPhone({ phone, otp }) {
-  const result = await verifyOtp({
-    identifier: phone,
-    purpose: "phone_verification",
-    otp,
-  });
-  if (!result.valid) {
-    throw new ApiError(
-      400,
-      "Invalid verification code",
-      "AUTH_PHONE_VERIFICATION_INVALID",
-    );
-  }
-
-  const user = await User.findOne({ phone });
-  if (!user)
-    throw new ApiError(404, "Account not found", "AUTH_ACCOUNT_NOT_FOUND");
-
-  user.phoneVerifiedAt = new Date();
-  user.status = "active";
-  await user.save();
-  return { ok: true, user: sanitizeUser(user) };
 }
 
 export async function linkGoogleAccount({
@@ -587,6 +439,11 @@ export async function loginWithGoogleProfile(
     );
   }
 
+  // Linking by email is only safe when Google vouches for the address.
+  if (profile.email_verified === false) {
+    throw new ApiError(400, "Google email is not verified", "AUTH_GOOGLE_EMAIL_UNVERIFIED");
+  }
+
   let user = await User.findOne({ email: profile.email.toLowerCase() });
   if (!user) {
     user = await User.create({
@@ -595,12 +452,12 @@ export async function loginWithGoogleProfile(
       lastName: profile.family_name || "",
       email: profile.email.toLowerCase(),
       avatarUrl: profile.picture || "",
-      roles: ["user"],
       status: "active",
       emailVerified: true,
       emailVerifiedAt: new Date(),
     });
   } else {
+    assertAccountUsable(user);
     let updated = false;
     if (!user.emailVerified) {
       user.emailVerified = true;
@@ -608,7 +465,7 @@ export async function loginWithGoogleProfile(
       updated = true;
     }
     if (user.status === "pending") {
-      user.status = "active";
+      activateUser(user);
       updated = true;
     }
     if (updated) {
@@ -680,6 +537,8 @@ function handleVerifyResult(result) {
 export async function resendRegistrationOtp({ email }) {
   try {
     const user = await User.findOne({ email: email.toLowerCase() });
+    // Only unverified accounts get a code; otherwise this sends mail to any address on request.
+    if (!user || user.emailVerified) return { ok: true };
     const { otp } = await generateEmailOtp({
       userId: user ? user._id : null,
       email,
@@ -718,7 +577,7 @@ export async function confirmRegistrationOtp({ email, otp }) {
 
   user.emailVerified = true;
   user.emailVerifiedAt = new Date();
-  user.status = "active";
+  activateUser(user);
   await user.save();
 
   return { ok: true, user: sanitizeUser(user) };
@@ -726,9 +585,7 @@ export async function confirmRegistrationOtp({ email, otp }) {
 
 export async function sendForgotPasswordOtp({ email }) {
   const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) {
-    throw new ApiError(404, "No account found with this email address.", "AUTH_ACCOUNT_NOT_FOUND");
-  }
+  if (!user) return { ok: true }; // don't reveal which emails have accounts
 
   try {
     const { otp } = await generateEmailOtp({

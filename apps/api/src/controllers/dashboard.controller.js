@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import * as dashboardService from '../services/dashboard.service.js';
 import { ApiError } from '../utils/apiError.js';
 
@@ -68,8 +69,8 @@ export async function markNotificationRead(req, res, next) {
     const userId = req.auth.userId;
     const { id } = req.params;
 
-    if (!id) {
-      throw new ApiError(400, 'Notification ID is required');
+    if (!id || !mongoose.isValidObjectId(id)) {
+      throw new ApiError(400, 'A valid notification ID is required', 'NOTIFICATION_INVALID_ID');
     }
 
     const updated = await dashboardService.markNotificationAsRead(userId, id);

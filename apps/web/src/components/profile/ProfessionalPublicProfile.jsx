@@ -1,3 +1,6 @@
+import { safeHref } from "../../lib/safeHref";
+import { themeStyles } from "../../lib/theme";
+import { trackProfileEvent } from "../../lib/leadApi";
 import clsx from "clsx";
 import { motion } from "framer-motion";
 import {
@@ -58,7 +61,7 @@ function getOperatingStatus(workingHours) {
   return { isOpen: false, text: `Closed • Opens at ${todayHours.open}` };
 }
 
-export function ProfessionalPublicProfile({ profile, leadForm }) {
+export function ProfessionalPublicProfile({ profile, contactSection }) {
   const days = [
     "monday",
     "tuesday",
@@ -134,7 +137,7 @@ Thank you.`;
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 flex flex-col items-center justify-center text-center p-6 relative overflow-hidden">
+            <div style={themeStyles(profile.theme).cover} className="w-full h-full flex flex-col items-center justify-center text-center p-6 relative overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-500/10 via-transparent to-transparent pointer-events-none" />
               <Sparkles className="w-10 h-10 text-blue-400/40 mb-2 animate-pulse" />
               <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">
@@ -156,7 +159,7 @@ Thank you.`;
                   className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl object-cover border-4 border-white bg-white shadow-xl shrink-0 -mt-10 sm:-mt-14"
                 />
               ) : (
-                <div className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl border-4 border-white bg-gradient-to-tr from-blue-600 to-indigo-600 shadow-xl flex items-center justify-center text-4xl sm:text-5xl font-black text-white shrink-0 select-none -mt-10 sm:-mt-14">
+                <div style={themeStyles(profile.theme).avatar} className="h-28 w-28 sm:h-36 sm:w-36 rounded-3xl border-4 border-white shadow-xl flex items-center justify-center text-4xl sm:text-5xl font-black text-white shrink-0 select-none -mt-10 sm:-mt-14">
                   {(profile.title || "U").charAt(0).toUpperCase()}
                 </div>
               )}
@@ -425,7 +428,8 @@ Thank you.`;
                     return (
                       <a
                         key={key}
-                        href={value}
+                        href={safeHref(value)}
+                        onClick={() => trackProfileEvent(profile.slug, "link_clicked", key.charAt(0).toUpperCase() + key.slice(1))}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-[#E5E7EB] hover:bg-slate-100 hover:border-slate-300 text-xs font-bold text-[#111827] transition-all select-none shadow-2xs hover:-translate-y-0.5"
@@ -443,8 +447,8 @@ Thank you.`;
 
         {/* RIGHT COLUMN: Sticky Reach & Availability Sidebar (4 Cols) */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-6 lg:sticky lg:top-6">
-          {/* Get In Touch & Lead Form Card */}
-          {leadForm}
+          {/* Get In Touch & Contact Actions Card */}
+          {contactSection}
 
           {/* Location Details Card */}
           {(profile.location?.address ||
@@ -554,7 +558,8 @@ Thank you.`;
                   return (
                     <a
                       key={idx}
-                      href={link.url}
+                      href={safeHref(link.url)}
+                      onClick={() => trackProfileEvent(profile.slug, "link_clicked", link.title || link.url)}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-[#E5E7EB] hover:bg-slate-100 hover:border-slate-300 transition-all text-xs font-bold text-[#111827] gap-3 group"

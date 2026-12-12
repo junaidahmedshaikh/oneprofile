@@ -20,3 +20,9 @@ export function refreshTokenCookieOptions() {
     maxAge: 1000 * 60 * 60 * 24 * 30
   };
 }
+
+// Same attributes as when set, so browsers match and drop the SameSite=None cookies.
+export function clearAuthCookies(res) {
+  res.clearCookie(env.ACCESS_TOKEN_COOKIE_NAME, cookieBase);
+  res.clearCookie(env.REFRESH_TOKEN_COOKIE_NAME, cookieBase);
+}

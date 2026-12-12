@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import {
   LayoutDashboard,
   UserCheck,
+  Inbox,
   Globe,
   ExternalLink,
   LogOut,
@@ -31,6 +32,11 @@ const navItems = [
     to: "/identity",
     label: "Identity Studio",
     icon: UserCheck,
+  },
+  {
+    to: "/leads",
+    label: "Enquiries",
+    icon: Inbox,
   },
 ];
 

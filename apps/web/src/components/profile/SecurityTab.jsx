@@ -1,16 +1,15 @@
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Alert } from "../ui/Alert";
 import { OtpInput } from "../ui/OtpInput";
 import { authApi } from "../../lib/authApi";
 import { setUser } from "../../store/authSlice";
+import { SessionsPanel, ChangePasswordPanel, DeleteAccountPanel } from "./AccountPanels";
 import { CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 
 export function SecurityTab() {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
 
@@ -112,53 +111,8 @@ export function SecurityTab() {
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        {/* Device Sessions Box */}
-        <div className="p-6 rounded-3xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs flex flex-col justify-between space-y-4 transition-all">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-lg">
-              🔑
-            </div>
-            <h4 className="text-sm font-bold text-slate-900">
-              Device & Sessions Management
-            </h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Monitor active logins, revoke unauthorized devices, and inspect OS and browser details.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full text-xs font-bold"
-            onClick={() => navigate("/sessions")}
-          >
-            Manage Active Sessions
-          </Button>
-        </div>
-
-        {/* Multi-Factor Verification Box */}
-        <div className="p-6 rounded-3xl bg-white border border-slate-200 hover:border-slate-300 shadow-xs flex flex-col justify-between space-y-4 transition-all">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-lg">
-              🛡️
-            </div>
-            <h4 className="text-sm font-bold text-slate-900">
-              Verification Center
-            </h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Activate phone validation, setup backup login methods, and verify account security level.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full text-xs font-bold"
-            onClick={() => navigate("/verify")}
-          >
-            Verify Credentials
-          </Button>
-        </div>
-      </div>
+      <SessionsPanel />
+      <ChangePasswordPanel />
 
       {/* Change Email Address Section */}
       <div className="p-6 sm:p-7 rounded-3xl bg-slate-50/60 border border-slate-200 space-y-5">
@@ -255,6 +209,8 @@ export function SecurityTab() {
           </form>
         )}
       </div>
+
+      <DeleteAccountPanel />
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { Activity } from '../models/Activity.js';
+import { Lead } from '../models/Lead.js';
 import { Notification } from '../models/Notification.js';
 import { Appointment } from '../models/Appointment.js';
 import { ProfileView } from '../models/ProfileView.js';
@@ -6,24 +8,36 @@ import { OnboardingDraft } from '../models/OnboardingDraft.js';
 import { Profile } from '../models/Profile.js';
 import { User } from '../models/User.js';
 
-export async function getDashboardSummary(userId) {
+export async function getDashboardSummary(userIdParam) {
+  // aggregate() does not cast like find(), so the JWT's string id must become an ObjectId
+  const userId = new mongoose.Types.ObjectId(String(userIdParam));
   const user = await User.findById(userId);
   const profile = await Profile.findOne({ userId });
 
   const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // UTC days, to match $dateToString below (local midnight shifted buckets off by a day outside UTC).
+  const startOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
   // 1. Quick Statistics
   const totalViews = await ProfileView.countDocuments({ userId });
   
-  // Real Card Shares from Activity collection
-  const totalShares = await Activity.countDocuments({ userId, type: 'card_shared' });
+  // Visitor engagement recorded by the public page
+  const [totalShares, enquiries, newEnquiries, eventCounts] = await Promise.all([
+    Activity.countDocuments({ userId, type: 'card_shared' }),
+    Lead.countDocuments({ userId }),
+    Lead.countDocuments({ userId, status: 'new' }),
+    Activity.aggregate([
+      { $match: { userId, type: { $in: ['link_clicked', 'vcard_downloaded', 'qr_scanned', 'contact_clicked'] } } },
+      { $group: { _id: '$type', count: { $sum: 1 } } },
+    ]),
+  ]);
+  const events = Object.fromEntries(eventCounts.map((e) => [e._id, e.count]));
   
   // Daily views aggregation (last 7 days)
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfDay.getTime() - i * 24 * 60 * 60 * 1000);
     return {
-      date: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      date: d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }),
       timestamp: d,
       views: 0
     };
@@ -60,8 +74,8 @@ export async function getDashboardSummary(userId) {
     (totalViews > 0 ? 50 : 0)    // max 50
   ));
 
-  // 4. Subscription Tier (Directly from User roles check, no mock data)
-  const isPremium = user?.roles?.includes('premium') || user?.roles?.includes('admin');
+  // 4. Subscription Tier
+  const isPremium = false;
   const subscription = {
     tier: isPremium ? 'premium' : 'free',
     features: isPremium 
@@ -147,6 +161,12 @@ export async function getDashboardSummary(userId) {
     statistics: {
       profileViews: totalViews,
       cardShares: totalShares,
+      enquiries,
+      newEnquiries,
+      linkClicks: events.link_clicked || 0,
+      contactSaves: events.vcard_downloaded || 0,
+      qrScans: events.qr_scanned || 0,
+      contactClicks: events.contact_clicked || 0,
       skillsCount: profile?.skills?.length || 0,
       experienceCount: profile?.experience?.length || 0,
       certificationsCount: profile?.certifications?.length || 0,
