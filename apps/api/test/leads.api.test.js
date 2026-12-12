@@ -110,3 +110,18 @@ test('renaming the profile URL keeps the old link working', async () => {
   const lead = await api().post('/api/v1/profiles/public/old-name/leads').send({ name: 'Asha', email: 'a@b.co' });
   assert.equal(lead.status, 201);
 });
+
+test('vCard escapes line breaks so fields cannot add properties', async () => {
+  await makeOwner('vcard-shop', { companyName: 'Acme\nTEL:+1999', contactDetails: { email: 'a@b.co', phone: '+91 98765', whatsAppNumber: '' } });
+  const res = await api().get('/api/v1/profiles/public/vcard-shop/vcard');
+  assert.equal(res.status, 200);
+  const lines = res.text.split('\r\n');
+  assert.ok(lines.includes('FN:Acme\\nTEL:+1999'), res.text);
+  assert.equal(lines.filter((l) => l.startsWith('TEL')).length, 1);
+});
+
+test('marking a notification read with a bad id is a 400, not a 500', async () => {
+  const owner = await makeOwner('notif-shop');
+  const res = await api().put('/api/v1/dashboard/notifications/not-an-id/read').set('Authorization', bearer(owner));
+  assert.equal(res.status, 400);
+});

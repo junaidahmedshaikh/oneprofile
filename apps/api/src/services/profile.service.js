@@ -280,6 +280,10 @@ export async function populateShareAssets(profile) {
   return profile;
 }
 
+// vCard text escaping (RFC 6350): a newline in a field must not start a new property.
+const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const oneLine = (v) => String(v ?? '').replace(/[\r\n]+/g, ' '); // URIs and numbers: no escaping, just no line breaks
+
 export async function getVCard(slug) {
   const profile = await findProfileBySlug(slug);
   if (!profile) {
@@ -302,19 +306,19 @@ export async function getVCard(slug) {
   const parts = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `FN:${name}`,
+    `FN:${esc(name)}`,
   ];
 
-  if (org) parts.push(`ORG:${org}`);
-  if (title) parts.push(`TITLE:${title}`);
-  if (phone) parts.push(`TEL;TYPE=CELL:${phone}`);
-  if (whatsapp) parts.push(`TEL;TYPE=WORK,MSG:${whatsapp}`);
-  if (email) parts.push(`EMAIL;TYPE=PREF,INTERNET:${email}`);
-  if (website) parts.push(`URL:${website}`);
+  if (org) parts.push(`ORG:${esc(org)}`);
+  if (title) parts.push(`TITLE:${esc(title)}`);
+  if (phone) parts.push(`TEL;TYPE=CELL:${oneLine(phone)}`);
+  if (whatsapp) parts.push(`TEL;TYPE=WORK,MSG:${oneLine(whatsapp)}`);
+  if (email) parts.push(`EMAIL;TYPE=PREF,INTERNET:${esc(email)}`);
+  if (website) parts.push(`URL:${oneLine(website)}`);
   if (address) {
     const city = profile.location?.city || '';
     const country = profile.location?.country || '';
-    parts.push(`ADR;TYPE=WORK:;;${address.replace(/;/g, ' ')};${city};;${country}`);
+    parts.push(`ADR;TYPE=WORK:;;${esc(address)};${esc(city)};;${esc(country)}`);
   }
 
   parts.push('END:VCARD');

@@ -1,3 +1,7 @@
+// vCard text escaping (RFC 6350): a newline in a field must not start a new property.
+const esc = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const oneLine = (v) => String(v ?? '').replace(/[\r\n]+/g, ' '); // URIs and numbers: no escaping, just no line breaks
+
 export function downloadVCardFile(profile) {
   if (!profile) return;
   const isProd = profile.profileType === 'professional';
@@ -18,14 +22,14 @@ export function downloadVCardFile(profile) {
   const vcardLines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `FN:${name}`,
-    org ? `ORG:${org}` : null,
-    title ? `TITLE:${title}` : null,
-    cleanPhone ? `TEL;TYPE=CELL,VOICE:${cleanPhone}` : null,
-    cleanWhatsapp ? `TEL;TYPE=WORK,MSG:${cleanWhatsapp}` : null,
-    email ? `EMAIL;TYPE=PREF,INTERNET:${email}` : null,
-    website ? `URL:${website}` : null,
-    address ? `ADR;TYPE=WORK:;;${address.replace(/;/g, ' ')};${city};;${country}` : null,
+    `FN:${esc(name)}`,
+    org ? `ORG:${esc(org)}` : null,
+    title ? `TITLE:${esc(title)}` : null,
+    cleanPhone ? `TEL;TYPE=CELL,VOICE:${oneLine(cleanPhone)}` : null,
+    cleanWhatsapp ? `TEL;TYPE=WORK,MSG:${oneLine(cleanWhatsapp)}` : null,
+    email ? `EMAIL;TYPE=PREF,INTERNET:${esc(email)}` : null,
+    website ? `URL:${oneLine(website)}` : null,
+    address ? `ADR;TYPE=WORK:;;${esc(address)};${esc(city)};;${esc(country)}` : null,
     'END:VCARD'
   ].filter(Boolean).join('\r\n');
 
